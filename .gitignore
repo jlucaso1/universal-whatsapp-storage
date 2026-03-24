@@ -1,1 +1,7 @@
 /target
+*.db
+.claude/
+crates/core/testdata/whatsapp-rust/
+crates/core/testdata/whatsmeow/
+crates/core/testdata/sigilo-real/
+crates/core/testdata/REAL_DB_FINDINGS.md

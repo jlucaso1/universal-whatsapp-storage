@@ -20,11 +20,13 @@ CREATE TABLE IF NOT EXISTS device (
     noise_key_private BLOB NOT NULL CHECK (length(noise_key_private) = 32),
     
     identity_key_public BLOB NOT NULL CHECK (length(identity_key_public) = 32),
-    
+    identity_key_private BLOB CHECK (length(identity_key_private) = 32 OR identity_key_private IS NULL),
+
     -- Signed pre-key
     signed_pre_key BLOB NOT NULL CHECK (length(signed_pre_key) = 32),
     signed_pre_key_id INTEGER NOT NULL CHECK (signed_pre_key_id >= 0 AND signed_pre_key_id < 16777216),
     signed_pre_key_signature BLOB NOT NULL CHECK (length(signed_pre_key_signature) = 64),
+    signed_pre_key_private BLOB CHECK (length(signed_pre_key_private) = 32 OR signed_pre_key_private IS NULL),
     
     -- Pre-keys (batch)
     pre_key_id_offset INTEGER NOT NULL DEFAULT 0,
@@ -69,7 +71,7 @@ CREATE TABLE IF NOT EXISTS pre_keys (
     id INTEGER PRIMARY KEY,
     device_id INTEGER NOT NULL,
     key_id INTEGER NOT NULL CHECK (key_id >= 0 AND key_id < 16777216),
-    key_data BLOB NOT NULL CHECK (length(key_data) = 32),
+    key_data BLOB NOT NULL,
     uploaded INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
     

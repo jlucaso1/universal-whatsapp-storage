@@ -10,9 +10,11 @@ pub struct Device {
     pub noise_key_public: Vec<u8>,
     pub noise_key_private: Vec<u8>,
     pub identity_key_public: Vec<u8>,
+    pub identity_key_private: Option<Vec<u8>>,
     pub signed_pre_key: Vec<u8>,
     pub signed_pre_key_id: u32,
     pub signed_pre_key_signature: Vec<u8>,
+    pub signed_pre_key_private: Option<Vec<u8>>,
     pub pre_key_id_offset: u32,
     pub next_pre_key_id: u32,
     pub adv_secret_key: Option<String>,
@@ -200,6 +202,29 @@ pub struct CanonicalSession {
     pub paired_devices: Vec<PairedDevice>,
 }
 
+impl CanonicalSession {
+    /// Create a new CanonicalSession with all collections empty.
+    /// Use the builder methods to populate only what the parser supports.
+    pub fn new(device: Device) -> Self {
+        Self {
+            device,
+            identity_keys: Vec::new(),
+            pre_keys: Vec::new(),
+            sessions: Vec::new(),
+            sender_keys: Vec::new(),
+            app_state_keys: Vec::new(),
+            app_state_versions: Vec::new(),
+            lid_mappings: Vec::new(),
+            privacy_tokens: Vec::new(),
+            message_secrets: Vec::new(),
+            tc_tokens: Vec::new(),
+            contacts: Vec::new(),
+            chat_settings: Vec::new(),
+            paired_devices: Vec::new(),
+        }
+    }
+}
+
 impl Default for Device {
     fn default() -> Self {
         let now = std::time::SystemTime::now()
@@ -216,9 +241,11 @@ impl Default for Device {
             noise_key_public: vec![0u8; 32],
             noise_key_private: vec![0u8; 32],
             identity_key_public: vec![0u8; 32],
+            identity_key_private: None,
             signed_pre_key: vec![0u8; 32],
             signed_pre_key_id: 0,
             signed_pre_key_signature: vec![0u8; 64],
+            signed_pre_key_private: None,
             pre_key_id_offset: 0,
             next_pre_key_id: 0,
             adv_secret_key: None,

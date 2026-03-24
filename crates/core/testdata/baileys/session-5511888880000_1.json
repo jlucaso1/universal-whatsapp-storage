@@ -1,0 +1,26 @@
+{
+  "_sessions": {
+    "session_abc123": {
+      "registrationId": 99999,
+      "currentRatchet": {
+        "ephemeralKeyPair": {
+          "pubKey": "dGVzdC1lcGhlbWVyYWwtcHVibGlj",
+          "privKey": "dGVzdC1lcGhlbWVyYWwtcHJpdmF0"
+        },
+        "lastRemoteEphemeralKey": "dGVzdC1yZW1vdGUtZXBoZW1lcmFs",
+        "previousCounter": 0,
+        "rootKey": "dGVzdC1yb290LWtleQ=="
+      },
+      "indexInfo": {
+        "baseKey": "dGVzdC1iYXNlLWtleQ==",
+        "baseKeyType": 2,
+        "closed": -1,
+        "used": 1700000000000,
+        "created": 1700000000000,
+        "remoteIdentityKey": "dGVzdC1yZW1vdGUtaWRlbnRpdHk="
+      },
+      "_chains": {}
+    }
+  },
+  "version": "v1"
+}

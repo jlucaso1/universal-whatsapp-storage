@@ -1,4 +1,3 @@
-use rusqlite::Connection;
 use std::path::Path;
 use thiserror::Error;
 
@@ -7,6 +6,7 @@ pub mod database;
 pub mod parsers;
 pub mod validators;
 pub mod adapters;
+pub mod compat;
 
 pub use model::*;
 pub use database::Database;
@@ -41,3 +41,8 @@ pub type Result<T> = std::result::Result<T, StorageError>;
 pub fn init_database<P: AsRef<Path>>(path: P) -> Result<Database> {
     Database::new(path)
 }
+
+#[cfg(test)]
+mod database_test;
+#[cfg(test)]
+mod validators_test;

@@ -1,5 +1,2 @@
-pub mod baileys_adapter;
-pub mod whatsmeow_adapter;
-
-pub use baileys_adapter::BaileysRuntimeAdapter;
-pub use whatsmeow_adapter::WhatsmeowRuntimeAdapter;
+// Adapters module — reserved for future runtime adapter implementations.
+// The parsers in `crate::parsers` handle import/export for each library format.

@@ -1,0 +1,25 @@
+{
+    "5511999990000@s.whatsapp.net": {
+        "id": "5511999990000@s.whatsapp.net",
+        "name": "Self Contact",
+        "notify": "Me",
+        "verifiedName": ""
+    },
+    "5511888880000@s.whatsapp.net": {
+        "id": "5511888880000@s.whatsapp.net",
+        "name": "Alice Smith",
+        "notify": "Alice",
+        "verifiedName": ""
+    },
+    "5511777770000@s.whatsapp.net": {
+        "id": "5511777770000@s.whatsapp.net",
+        "name": "Bob Jones",
+        "notify": "Bobby",
+        "verifiedName": "Bob's Shop"
+    },
+    "5511666660000@s.whatsapp.net": {
+        "id": "5511666660000@s.whatsapp.net",
+        "name": "",
+        "notify": "Charlie"
+    }
+}

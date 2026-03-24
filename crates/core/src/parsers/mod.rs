@@ -1,15 +1,25 @@
+#![allow(non_snake_case)]
+
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use serde::Deserialize;
 use std::collections::HashMap;
 
-use crate::model::*;
-use crate::validators::CryptoValidator;
 use crate::{Result, StorageError};
 
 pub mod baileys;
 pub mod sigilo;
+pub(crate) mod sql_helpers;
 pub mod whatsapp_rust;
 pub mod whatsmeow;
+
+#[cfg(test)]
+mod baileys_test;
+#[cfg(test)]
+mod sigilo_test;
+#[cfg(test)]
+mod whatsapp_rust_test;
+#[cfg(test)]
+mod whatsmeow_test;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct BaileysCredsJson {
@@ -59,7 +69,7 @@ pub enum BaileysKeyData {
 }
 
 impl BaileysKeyData {
-    pub fn to_string(&self) -> String {
+    pub fn as_base64_string(&self) -> String {
         match self {
             BaileysKeyData::Buffer { data, .. } => data.clone(),
             BaileysKeyData::String(s) => s.clone(),
@@ -85,7 +95,11 @@ pub struct BaileysAccountBytes {
     #[serde(default)]
     pub details: Option<String>,
     #[serde(default)]
-    pub signature: Option<String>,
+    pub accountSignatureKey: Option<String>,
+    #[serde(default)]
+    pub accountSignature: Option<String>,
+    #[serde(default)]
+    pub deviceSignature: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -112,6 +126,8 @@ pub struct BaileysContact {
     pub notify: Option<String>,
     #[serde(default)]
     pub verifiedName: Option<String>,
+    #[serde(default)]
+    pub lid: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -172,5 +188,24 @@ pub fn decode_optional_base64(data: Option<String>) -> Result<Option<Vec<u8>>> {
     match data {
         Some(s) if !s.is_empty() => Ok(Some(decode_base64(&s)?)),
         _ => Ok(None),
+    }
+}
+
+/// Current unix timestamp in seconds. Used everywhere parsers create model objects.
+pub fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+}
+
+/// Extension trait for adding parse context to serde_json errors.
+pub trait ParseContext<T> {
+    fn parse_ctx(self, context: &str) -> Result<T>;
+}
+
+impl<T> ParseContext<T> for std::result::Result<T, serde_json::Error> {
+    fn parse_ctx(self, context: &str) -> Result<T> {
+        self.map_err(|e| StorageError::Parse(format!("{}: {}", context, e)))
     }
 }

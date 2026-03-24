@@ -1,0 +1,73 @@
+{
+  "noiseKey": {
+    "public": {
+      "type": "Buffer",
+      "data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    },
+    "private": {
+      "type": "Buffer",
+      "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+    }
+  },
+  "signedIdentityKey": {
+    "public": {
+      "type": "Buffer",
+      "data": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+    },
+    "private": {
+      "type": "Buffer",
+      "data": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM="
+    }
+  },
+  "signedPreKey": {
+    "keyPair": {
+      "public": {
+        "type": "Buffer",
+        "data": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ="
+      },
+      "private": {
+        "type": "Buffer",
+        "data": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="
+      }
+    },
+    "signature": {
+      "type": "Buffer",
+      "data": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=="
+    },
+    "keyId": 42
+  },
+  "registrationId": 12345,
+  "advSecretKey": "FxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxc=",
+  "me": {
+    "id": "5511999990000@s.whatsapp.net",
+    "name": "Test User",
+    "notify": "TestPush",
+    "verifiedName": "Test Business"
+  },
+  "signalIdentities": [
+    {
+      "identifier": {
+        "name": "5511888880000@s.whatsapp.net",
+        "deviceId": 0
+      },
+      "identifierKey": {
+        "type": "Buffer",
+        "data": "BQcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcH"
+      }
+    }
+  ],
+  "account": {
+    "details": "ERERERERERERERERERERERERERERERERERERERERERE=",
+    "accountSignatureKey": "EhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhI=",
+    "accountSignature": "ExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEw==",
+    "deviceSignature": "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFA=="
+  },
+  "routingInfo": {
+    "type": "Buffer",
+    "data": "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU="
+  },
+  "firstUnuploadedPreKeyId": 10,
+  "nextPreKeyId": 100,
+  "platform": "smba",
+  "lastPropHash": "abc123hash"
+}

@@ -1,0 +1,98 @@
+{
+  "stores": {
+    "signal-meta-store": [
+      {
+        "k": "signal_last_spk_id",
+        "v": {
+          "key": "signal_last_spk_id",
+          "value": 1
+        },
+        "kp": "key"
+      },
+      {
+        "k": "signal_reg_id",
+        "v": {
+          "key": "signal_reg_id",
+          "value": 54321
+        },
+        "kp": "key"
+      },
+      {
+        "k": "signal_static_pubkey",
+        "v": {
+          "key": "signal_static_pubkey",
+          "value": "EhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhI="
+        },
+        "kp": "key"
+      },
+      {
+        "k": "signal_static_privkey",
+        "v": {
+          "key": "signal_static_privkey",
+          "value": "ExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExM="
+        },
+        "kp": "key"
+      },
+      {
+        "k": "WANoiseInfo",
+        "v": {
+          "key": "WANoiseInfo",
+          "value": {
+            "pubKey": "EBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBA=",
+            "privKey": "ERERERERERERERERERERERERERERERERERERERERERE="
+          }
+        },
+        "kp": "key"
+      }
+    ],
+    "signed-prekey-store": [
+      {
+        "k": 7,
+        "v": {
+          "keyId": 7,
+          "keyPair": {
+            "privKey": {
+              "_b": "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU="
+            },
+            "pubKey": {
+              "_b": "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQ="
+            }
+          },
+          "signature": {
+            "_b": "FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFg=="
+          }
+        },
+        "kp": "keyId"
+      }
+    ],
+    "prekey-store": [
+      {
+        "k": 1,
+        "v": {
+          "_b": "FxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxc="
+        },
+        "kp": "keyId"
+      }
+    ],
+    "session-store": [
+      {
+        "k": "5511999990000:1@lid",
+        "v": {
+          "_b": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=="
+        },
+        "kp": "key"
+      }
+    ],
+    "senderkey-store": [
+      {
+        "k": "120363000000@g.us::5511888880000:0@lid",
+        "v": {
+          "_b": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw"
+        },
+        "kp": "key"
+      }
+    ],
+    "identity-store": [],
+    "baseKey-store": []
+  }
+}
