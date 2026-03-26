@@ -4,6 +4,8 @@ use thiserror::Error;
 pub mod adapters;
 pub mod compat;
 pub mod database;
+pub mod interchange;
+pub mod interchange_convert;
 pub mod model;
 pub mod parsers;
 pub mod validators;
@@ -46,3 +48,5 @@ pub fn init_database<P: AsRef<Path>>(path: P) -> Result<Database> {
 mod database_test;
 #[cfg(test)]
 mod validators_test;
+#[cfg(test)]
+mod interchange_test;
