@@ -3,10 +3,10 @@ use rusqlite::Connection;
 use std::path::Path;
 use tracing::info;
 
+use super::sql_helpers::{load_collection, load_collection_no_param, write_collection};
 use crate::model::*;
 use crate::validators::CryptoValidator;
 use crate::{Result, StorageError};
-use super::sql_helpers::{load_collection, load_collection_no_param, write_collection};
 
 /// Import a whatsmeow SQLite database into a CanonicalSession.
 ///
@@ -79,7 +79,9 @@ pub fn export_to_whatsmeow(session: &CanonicalSession, path: &Path) -> Result<()
     info!("Exporting to whatsmeow database at {:?}", path);
 
     let conn = Connection::open(path)?;
-    conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;")?;
+    conn.execute_batch(
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+    )?;
     create_schema(&conn)?;
 
     let jid = &session.device.jid;
@@ -245,11 +247,9 @@ fn create_schema(conn: &Connection) -> Result<()> {
 // ---- Import helpers ----
 
 fn find_device_jid(conn: &Connection) -> Result<String> {
-    conn.query_row(
-        "SELECT jid FROM whatsmeow_device LIMIT 1",
-        [],
-        |row| row.get(0),
-    )
+    conn.query_row("SELECT jid FROM whatsmeow_device LIMIT 1", [], |row| {
+        row.get(0)
+    })
     .map_err(|_| StorageError::NotFound("No device found in whatsmeow database".into()))
 }
 
@@ -259,7 +259,7 @@ fn load_device(conn: &Connection, jid: &str) -> Result<Device> {
                 signed_pre_key, signed_pre_key_id, signed_pre_key_sig,
                 adv_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig,
                 platform, business_name, push_name
-         FROM whatsmeow_device WHERE jid = ?1"
+         FROM whatsmeow_device WHERE jid = ?1",
     )?;
 
     stmt.query_row([jid], |row| {
@@ -281,112 +281,152 @@ fn load_device(conn: &Connection, jid: &str) -> Result<Device> {
         let push_name: String = row.get("push_name")?;
 
         Ok((
-            jid_val, lid, registration_id, noise_key, identity_key,
-            signed_pre_key, signed_pre_key_id, signed_pre_key_sig,
-            adv_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig,
-            platform, business_name, push_name,
-        ))
-    })
-    .map_err(StorageError::Database)
-    .and_then(|(
-        jid_val, lid, registration_id, noise_key, identity_key,
-        signed_pre_key, signed_pre_key_id, signed_pre_key_sig,
-        adv_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig,
-        platform, business_name, push_name,
-    )| {
-        // Whatsmeow stores only the 32-byte private key.
-        // We cannot derive the public key without Curve25519, so we store
-        // the private key and set public to the private key bytes as a placeholder.
-        // When the session is used by a real library, it will derive the public key.
-        let noise_priv = CryptoValidator::validate_noise_key_private(&noise_key)?;
-        let identity_priv = CryptoValidator::validate_identity_key(&identity_key)?;
-        let spk_priv = CryptoValidator::validate_signed_pre_key(&signed_pre_key)?;
-        let spk_sig = CryptoValidator::validate_signature(&signed_pre_key_sig)?;
-
-        // Extract phone number from JID
-        let phone_number = jid_val
-            .split('@')
-            .next()
-            .filter(|s| !s.is_empty())
-            .map(|s| s.to_string());
-
-        // adv_key is stored as raw bytes, encode as base64 for canonical model
-        let adv_secret_key = if !adv_key.is_empty() {
-            Some(BASE64.encode(&adv_key))
-        } else {
-            None
-        };
-
-        let adv_account_sig_key_opt = non_empty_blob(adv_account_sig_key);
-        let adv_account_sig_opt = non_empty_blob(adv_account_sig);
-        let adv_device_sig_opt = non_empty_blob(adv_device_sig);
-        let account_bytes = non_empty_blob(adv_details);
-
-        let now = crate::parsers::now();
-
-        Ok(Device {
-            id: None,
-            jid: jid_val,
+            jid_val,
             lid,
-            phone_number,
-            registration_id: registration_id as u32,
-            // Whatsmeow only stores private keys; derive public via Curve25519
-            noise_key_public: CryptoValidator::derive_public_key(&noise_priv)
-                .unwrap_or_else(|| noise_priv.clone()),
-            noise_key_private: noise_priv,
-            identity_key_public: CryptoValidator::derive_public_key(&identity_priv)
-                .unwrap_or_else(|| identity_priv.clone()),
-            identity_key_private: Some(identity_priv),
-            signed_pre_key: CryptoValidator::derive_public_key(&spk_priv)
-                .unwrap_or_else(|| spk_priv.clone()),
-            signed_pre_key_id: signed_pre_key_id as u32,
-            signed_pre_key_signature: spk_sig,
-            signed_pre_key_private: Some(spk_priv),
-            pre_key_id_offset: 0,
-            next_pre_key_id: 0,
-            adv_secret_key,
-            adv_account_sig_key: adv_account_sig_key_opt,
-            adv_account_sig: adv_account_sig_opt,
-            adv_device_sig: adv_device_sig_opt,
-            account_bytes,
+            registration_id,
+            noise_key,
+            identity_key,
+            signed_pre_key,
+            signed_pre_key_id,
+            signed_pre_key_sig,
+            adv_key,
+            adv_details,
+            adv_account_sig,
+            adv_account_sig_key,
+            adv_device_sig,
             platform,
             business_name,
             push_name,
-            edge_routing_info: None,
-            props_hash: None,
-            created_at: now,
-            updated_at: now,
-        })
+        ))
     })
+    .map_err(StorageError::Database)
+    .and_then(
+        |(
+            jid_val,
+            lid,
+            registration_id,
+            noise_key,
+            identity_key,
+            signed_pre_key,
+            signed_pre_key_id,
+            signed_pre_key_sig,
+            adv_key,
+            adv_details,
+            adv_account_sig,
+            adv_account_sig_key,
+            adv_device_sig,
+            platform,
+            business_name,
+            push_name,
+        )| {
+            // Whatsmeow stores only the 32-byte private key.
+            // We cannot derive the public key without Curve25519, so we store
+            // the private key and set public to the private key bytes as a placeholder.
+            // When the session is used by a real library, it will derive the public key.
+            let noise_priv = CryptoValidator::validate_noise_key_private(&noise_key)?;
+            let identity_priv = CryptoValidator::validate_identity_key(&identity_key)?;
+            let spk_priv = CryptoValidator::validate_signed_pre_key(&signed_pre_key)?;
+            let spk_sig = CryptoValidator::validate_signature(&signed_pre_key_sig)?;
+
+            // Extract phone number from JID
+            let phone_number = jid_val
+                .split('@')
+                .next()
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_string());
+
+            // adv_key is stored as raw bytes, encode as base64 for canonical model
+            let adv_secret_key = if !adv_key.is_empty() {
+                Some(BASE64.encode(&adv_key))
+            } else {
+                None
+            };
+
+            let adv_account_sig_key_opt = non_empty_blob(adv_account_sig_key);
+            let adv_account_sig_opt = non_empty_blob(adv_account_sig);
+            let adv_device_sig_opt = non_empty_blob(adv_device_sig);
+            let account_bytes = non_empty_blob(adv_details);
+
+            let now = crate::parsers::now();
+
+            Ok(Device {
+                id: None,
+                jid: jid_val,
+                lid,
+                phone_number,
+                registration_id: registration_id as u32,
+                // Whatsmeow only stores private keys; derive public via Curve25519
+                noise_key_public: CryptoValidator::derive_public_key(&noise_priv)
+                    .unwrap_or_else(|| noise_priv.clone()),
+                noise_key_private: noise_priv,
+                identity_key_public: CryptoValidator::derive_public_key(&identity_priv)
+                    .unwrap_or_else(|| identity_priv.clone()),
+                identity_key_private: Some(identity_priv),
+                signed_pre_key: CryptoValidator::derive_public_key(&spk_priv)
+                    .unwrap_or_else(|| spk_priv.clone()),
+                signed_pre_key_id: signed_pre_key_id as u32,
+                signed_pre_key_signature: spk_sig,
+                signed_pre_key_private: Some(spk_priv),
+                pre_key_id_offset: 0,
+                next_pre_key_id: 0,
+                adv_secret_key,
+                adv_account_sig_key: adv_account_sig_key_opt,
+                adv_account_sig: adv_account_sig_opt,
+                adv_device_sig: adv_device_sig_opt,
+                account_bytes,
+                platform,
+                business_name,
+                push_name,
+                edge_routing_info: None,
+                props_hash: None,
+                created_at: now,
+                updated_at: now,
+            })
+        },
+    )
 }
 
 fn load_identity_keys(conn: &Connection, our_jid: &str, now: i64) -> Vec<IdentityKey> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT their_id, identity FROM whatsmeow_identity_keys WHERE our_jid = ?1",
         our_jid,
         |row| {
             let their_id: String = row.get(0)?;
             let identity: Vec<u8> = row.get(1)?;
             let identity = CryptoValidator::strip_signal_prefix(&identity);
-            Ok(CryptoValidator::validate_identity_key(&identity).ok().map(|identity| {
-                IdentityKey { id: None, device_id: 0, their_jid: their_id, their_lid: None, identity_key: identity, created_at: now }
-            }))
+            Ok(CryptoValidator::validate_identity_key(&identity)
+                .ok()
+                .map(|identity| IdentityKey {
+                    id: None,
+                    device_id: 0,
+                    their_jid: their_id,
+                    their_lid: None,
+                    identity_key: identity,
+                    created_at: now,
+                }))
         },
         "identity_keys",
     )
 }
 
 fn load_pre_keys(conn: &Connection, jid: &str, now: i64) -> Vec<PreKey> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT key_id, key, uploaded FROM whatsmeow_pre_keys WHERE jid = ?1",
         jid,
         |row| {
             let key: Vec<u8> = row.get(1)?;
-            if key.len() != 32 { return Ok(None); }
+            if key.len() != 32 {
+                return Ok(None);
+            }
             Ok(Some(PreKey {
-                id: None, device_id: 0,
+                id: None,
+                device_id: 0,
                 key_id: row.get::<_, i32>(0)? as u32,
-                key_data: key, uploaded: row.get(2)?, created_at: now,
+                key_data: key,
+                uploaded: row.get(2)?,
+                created_at: now,
             }))
         },
         "pre_keys",
@@ -394,17 +434,25 @@ fn load_pre_keys(conn: &Connection, jid: &str, now: i64) -> Vec<PreKey> {
 }
 
 fn load_sessions(conn: &Connection, our_jid: &str, now: i64) -> Vec<Session> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT their_id, session FROM whatsmeow_sessions WHERE our_jid = ?1",
         our_jid,
         |row| {
             let their_id: String = row.get(0)?;
             let session_data: Vec<u8> = row.get(1)?;
-            if session_data.is_empty() { return Ok(None); }
+            if session_data.is_empty() {
+                return Ok(None);
+            }
             let (their_jid, their_device_id) = parse_signal_address(&their_id);
             Ok(Some(Session {
-                id: None, device_id: 0, their_jid, their_device_id,
-                session_data, created_at: now, updated_at: now,
+                id: None,
+                device_id: 0,
+                their_jid,
+                their_device_id,
+                session_data,
+                created_at: now,
+                updated_at: now,
             }))
         },
         "sessions",
@@ -412,16 +460,23 @@ fn load_sessions(conn: &Connection, our_jid: &str, now: i64) -> Vec<Session> {
 }
 
 fn load_sender_keys(conn: &Connection, our_jid: &str, now: i64) -> Vec<SenderKey> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT chat_id, sender_id, sender_key FROM whatsmeow_sender_keys WHERE our_jid = ?1",
         our_jid,
         |row| {
             let sender_key: Vec<u8> = row.get(2)?;
-            if sender_key.is_empty() { return Ok(None); }
+            if sender_key.is_empty() {
+                return Ok(None);
+            }
             Ok(Some(SenderKey {
-                id: None, device_id: 0,
-                group_jid: row.get(0)?, participant_jid: row.get(1)?,
-                sender_key_data: sender_key, created_at: now, updated_at: now,
+                id: None,
+                device_id: 0,
+                group_jid: row.get(0)?,
+                participant_jid: row.get(1)?,
+                sender_key_data: sender_key,
+                created_at: now,
+                updated_at: now,
             }))
         },
         "sender_keys",
@@ -442,14 +497,22 @@ fn load_app_state_sync_keys(conn: &Connection, jid: &str, now: i64) -> Vec<AppSt
 }
 
 fn load_app_state_versions(conn: &Connection, jid: &str, now: i64) -> Vec<AppStateVersion> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT name, version, hash FROM whatsmeow_app_state_version WHERE jid = ?1",
         jid,
-        |row| Ok(Some(AppStateVersion {
-            id: None, device_id: 0,
-            name: row.get(0)?, version: row.get(1)?, hash: row.get(2)?,
-            state_data: None, created_at: now, updated_at: now,
-        })),
+        |row| {
+            Ok(Some(AppStateVersion {
+                id: None,
+                device_id: 0,
+                name: row.get(0)?,
+                version: row.get(1)?,
+                hash: row.get(2)?,
+                state_data: None,
+                created_at: now,
+                updated_at: now,
+            }))
+        },
         "app_state_versions",
     )
 }
@@ -500,27 +563,39 @@ fn load_message_secrets(conn: &Connection, our_jid: &str, now: i64) -> Vec<Messa
 }
 
 fn load_privacy_tokens(conn: &Connection, our_jid: &str, now: i64) -> Vec<PrivacyToken> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT their_jid, token, timestamp FROM whatsmeow_privacy_tokens WHERE our_jid = ?1",
         our_jid,
-        |row| Ok(Some(PrivacyToken {
-            id: None, device_id: 0,
-            their_jid: row.get(0)?, token_data: row.get(1)?,
-            timestamp: row.get(2)?, created_at: now,
-        })),
+        |row| {
+            Ok(Some(PrivacyToken {
+                id: None,
+                device_id: 0,
+                their_jid: row.get(0)?,
+                token_data: row.get(1)?,
+                timestamp: row.get(2)?,
+                created_at: now,
+            }))
+        },
         "privacy_tokens",
     )
 }
 
 fn load_lid_mappings(conn: &Connection) -> Vec<LidMapping> {
     let now = crate::parsers::now();
-    load_collection_no_param(conn,
+    load_collection_no_param(
+        conn,
         "SELECT lid, pn FROM whatsmeow_lid_map",
-        |row| Ok(Some(LidMapping {
-            id: None, lid: row.get(0)?, phone_number: row.get(1)?,
-            learning_source: "whatsmeow".to_string(),
-            created_at: now, updated_at: now,
-        })),
+        |row| {
+            Ok(Some(LidMapping {
+                id: None,
+                lid: row.get(0)?,
+                phone_number: row.get(1)?,
+                learning_source: "whatsmeow".to_string(),
+                created_at: now,
+                updated_at: now,
+            }))
+        },
         "lid_mappings",
     )
 }
@@ -531,13 +606,19 @@ fn write_device(conn: &Connection, device: &Device) -> Result<()> {
     // Whatsmeow stores only the 32-byte private key for noise, identity, and signed pre-key.
     // Use the private key if available, otherwise fall back to public key.
     let noise_key = &device.noise_key_private;
-    let identity_key = device.identity_key_private.as_ref()
+    let identity_key = device
+        .identity_key_private
+        .as_ref()
         .unwrap_or(&device.identity_key_public);
-    let signed_pre_key = device.signed_pre_key_private.as_ref()
+    let signed_pre_key = device
+        .signed_pre_key_private
+        .as_ref()
         .unwrap_or(&device.signed_pre_key);
 
     // Decode adv_secret_key from base64 string to raw bytes
-    let adv_key = device.adv_secret_key.as_ref()
+    let adv_key = device
+        .adv_secret_key
+        .as_ref()
         .and_then(|s| BASE64.decode(s).ok())
         .unwrap_or_default();
 
@@ -609,7 +690,11 @@ fn write_app_state_sync_keys(conn: &Connection, jid: &str, keys: &[AppStateKey])
         keys, |stmt, k| stmt.execute(rusqlite::params![jid, k.key_id, k.key_data, k.timestamp, k.fingerprint]))
 }
 
-fn write_app_state_versions(conn: &Connection, jid: &str, versions: &[AppStateVersion]) -> Result<()> {
+fn write_app_state_versions(
+    conn: &Connection,
+    jid: &str,
+    versions: &[AppStateVersion],
+) -> Result<()> {
     write_collection(conn,
         "INSERT OR REPLACE INTO whatsmeow_app_state_version (jid, name, version, hash) VALUES (?1, ?2, ?3, ?4)",
         versions, |stmt, v| {
@@ -632,7 +717,11 @@ fn write_chat_settings(conn: &Connection, our_jid: &str, settings: &[ChatSetting
         settings, |stmt, s| stmt.execute(rusqlite::params![our_jid, s.chat_jid, s.muted_until, s.pinned, s.archived]))
 }
 
-fn write_message_secrets(conn: &Connection, our_jid: &str, secrets: &[MessageSecret]) -> Result<()> {
+fn write_message_secrets(
+    conn: &Connection,
+    our_jid: &str,
+    secrets: &[MessageSecret],
+) -> Result<()> {
     write_collection(conn,
         "INSERT OR REPLACE INTO whatsmeow_message_secrets (our_jid, chat_jid, sender_jid, message_id, key) VALUES (?1, ?2, ?3, ?4, ?5)",
         secrets, |stmt, s| stmt.execute(rusqlite::params![our_jid, s.chat_jid, s.sender_jid, s.message_id, s.key_data]))
@@ -645,9 +734,12 @@ fn write_privacy_tokens(conn: &Connection, our_jid: &str, tokens: &[PrivacyToken
 }
 
 fn write_lid_mappings(conn: &Connection, mappings: &[LidMapping]) -> Result<()> {
-    write_collection(conn,
+    write_collection(
+        conn,
         "INSERT OR REPLACE INTO whatsmeow_lid_map (lid, pn) VALUES (?1, ?2)",
-        mappings, |stmt, m| stmt.execute(rusqlite::params![m.lid, m.phone_number]))
+        mappings,
+        |stmt, m| stmt.execute(rusqlite::params![m.lid, m.phone_number]),
+    )
 }
 
 // ---- Utility functions ----
@@ -674,5 +766,9 @@ fn format_signal_address(jid: &str, device_id: u32) -> String {
 
 /// Return Some(blob) if non-empty, None otherwise
 fn non_empty_blob(blob: Vec<u8>) -> Option<Vec<u8>> {
-    if blob.is_empty() { None } else { Some(blob) }
+    if blob.is_empty() {
+        None
+    } else {
+        Some(blob)
+    }
 }

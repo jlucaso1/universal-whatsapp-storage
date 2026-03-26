@@ -68,16 +68,32 @@ const DEVICE_INSERT_SQL: &str = "INSERT INTO device (
 macro_rules! device_params {
     ($d:expr) => {
         params![
-            $d.jid, $d.lid, $d.phone_number, $d.registration_id,
-            $d.noise_key_public, $d.noise_key_private,
-            $d.identity_key_public, $d.identity_key_private,
-            $d.signed_pre_key, $d.signed_pre_key_id, $d.signed_pre_key_signature, $d.signed_pre_key_private,
-            $d.pre_key_id_offset, $d.next_pre_key_id,
-            $d.adv_secret_key, $d.adv_account_sig_key, $d.adv_account_sig, $d.adv_device_sig,
+            $d.jid,
+            $d.lid,
+            $d.phone_number,
+            $d.registration_id,
+            $d.noise_key_public,
+            $d.noise_key_private,
+            $d.identity_key_public,
+            $d.identity_key_private,
+            $d.signed_pre_key,
+            $d.signed_pre_key_id,
+            $d.signed_pre_key_signature,
+            $d.signed_pre_key_private,
+            $d.pre_key_id_offset,
+            $d.next_pre_key_id,
+            $d.adv_secret_key,
+            $d.adv_account_sig_key,
+            $d.adv_account_sig,
+            $d.adv_device_sig,
             $d.account_bytes,
-            $d.platform, $d.business_name, $d.push_name,
-            $d.edge_routing_info, $d.props_hash,
-            $d.created_at, $d.updated_at,
+            $d.platform,
+            $d.business_name,
+            $d.push_name,
+            $d.edge_routing_info,
+            $d.props_hash,
+            $d.created_at,
+            $d.updated_at,
         ]
     };
 }
@@ -109,7 +125,8 @@ impl Database {
     }
 
     pub fn insert_device(&self, device: &Device) -> Result<i64> {
-        self.conn.execute(DEVICE_INSERT_SQL, device_params!(device))?;
+        self.conn
+            .execute(DEVICE_INSERT_SQL, device_params!(device))?;
         Ok(self.conn.last_insert_rowid())
     }
 
@@ -124,7 +141,13 @@ impl Database {
         self.conn.execute(
             "INSERT INTO identity_keys (device_id, their_jid, their_lid, identity_key, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![key.device_id, key.their_jid, key.their_lid, key.identity_key, key.created_at],
+            params![
+                key.device_id,
+                key.their_jid,
+                key.their_lid,
+                key.identity_key,
+                key.created_at
+            ],
         )?;
         Ok(self.conn.last_insert_rowid())
     }
@@ -133,7 +156,13 @@ impl Database {
         self.conn.execute(
             "INSERT INTO pre_keys (device_id, key_id, key_data, uploaded, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![key.device_id, key.key_id, key.key_data, key.uploaded, key.created_at],
+            params![
+                key.device_id,
+                key.key_id,
+                key.key_data,
+                key.uploaded,
+                key.created_at
+            ],
         )?;
         Ok(self.conn.last_insert_rowid())
     }
@@ -169,7 +198,13 @@ impl Database {
         self.conn.execute(
             "INSERT INTO lid_mapping (lid, phone_number, learning_source, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![mapping.lid, mapping.phone_number, mapping.learning_source, mapping.created_at, mapping.updated_at],
+            params![
+                mapping.lid,
+                mapping.phone_number,
+                mapping.learning_source,
+                mapping.created_at,
+                mapping.updated_at
+            ],
         )?;
         Ok(self.conn.last_insert_rowid())
     }
@@ -178,7 +213,13 @@ impl Database {
         self.conn.execute(
             "INSERT INTO privacy_tokens (device_id, their_jid, token_data, timestamp, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![token.device_id, token.their_jid, token.token_data, token.timestamp, token.created_at],
+            params![
+                token.device_id,
+                token.their_jid,
+                token.token_data,
+                token.timestamp,
+                token.created_at
+            ],
         )?;
         Ok(self.conn.last_insert_rowid())
     }
@@ -225,7 +266,13 @@ impl Database {
             tx.execute(
                 "INSERT INTO pre_keys (device_id, key_id, key_data, uploaded, created_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![device_id, key.key_id, key.key_data, key.uploaded, key.created_at],
+                params![
+                    device_id,
+                    key.key_id,
+                    key.key_data,
+                    key.uploaded,
+                    key.created_at
+                ],
             )?;
         }
 
@@ -311,7 +358,10 @@ impl Database {
 
         tx.commit()?;
 
-        info!("Imported canonical session for device: {}", session.device.jid);
+        info!(
+            "Imported canonical session for device: {}",
+            session.device.jid
+        );
         Ok(device_id)
     }
 
@@ -571,7 +621,10 @@ impl Database {
     }
 
     pub fn list_devices(&self) -> Result<Vec<Device>> {
-        let query = format!("SELECT {} FROM device ORDER BY created_at DESC", DEVICE_COLUMNS);
+        let query = format!(
+            "SELECT {} FROM device ORDER BY created_at DESC",
+            DEVICE_COLUMNS
+        );
         let mut stmt = self.conn.prepare(&query)?;
         let devices = stmt
             .query_map([], device_from_row)?

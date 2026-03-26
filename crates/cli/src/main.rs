@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use tracing::{error, info, Level};
 use tracing_subscriber::fmt::format::FmtSpan;
 
-use universal_whatsapp_core::{init_database, parsers::baileys, Database};
 use universal_whatsapp_core::model::*;
+use universal_whatsapp_core::{init_database, parsers::baileys, Database};
 
 enum SidecarType {
     PrivacyTokens(Vec<PrivacyToken>),
@@ -54,7 +54,11 @@ enum Commands {
         #[arg(help = "JID of the device to export")]
         jid: String,
 
-        #[arg(short, long, help = "Output format: json, whatsmeow, baileys, sigilo, whatsapp-rust")]
+        #[arg(
+            short,
+            long,
+            help = "Output format: json, whatsmeow, baileys, sigilo, whatsapp-rust"
+        )]
         format: Option<String>,
 
         #[arg(short, long, help = "Output path")]
@@ -183,11 +187,21 @@ fn import_baileys_directory(
                 Err(e) => warn!("Failed to parse {}: {}", filename, e),
             }
         } else if let Some(collection) = match filename.as_str() {
-            "privacy-tokens.json" => serde_json::from_str(&file_content).ok().map(SidecarType::PrivacyTokens),
-            "message-secrets.json" => serde_json::from_str(&file_content).ok().map(SidecarType::MessageSecrets),
-            "tc-tokens.json" => serde_json::from_str(&file_content).ok().map(SidecarType::TcTokens),
-            "chat-settings.json" => serde_json::from_str(&file_content).ok().map(SidecarType::ChatSettings),
-            "paired-devices.json" => serde_json::from_str(&file_content).ok().map(SidecarType::PairedDevices),
+            "privacy-tokens.json" => serde_json::from_str(&file_content)
+                .ok()
+                .map(SidecarType::PrivacyTokens),
+            "message-secrets.json" => serde_json::from_str(&file_content)
+                .ok()
+                .map(SidecarType::MessageSecrets),
+            "tc-tokens.json" => serde_json::from_str(&file_content)
+                .ok()
+                .map(SidecarType::TcTokens),
+            "chat-settings.json" => serde_json::from_str(&file_content)
+                .ok()
+                .map(SidecarType::ChatSettings),
+            "paired-devices.json" => serde_json::from_str(&file_content)
+                .ok()
+                .map(SidecarType::PairedDevices),
             _ => None,
         } {
             match collection {
@@ -213,8 +227,11 @@ fn import_baileys_directory(
     session_data.chat_settings = chat_settings;
     session_data.paired_devices = paired_devices;
     // Merge contacts, dedup by JID (creds contact takes priority)
-    let existing_jids: std::collections::HashSet<String> = session_data.contacts.iter()
-        .map(|c| c.their_jid.clone()).collect();
+    let existing_jids: std::collections::HashSet<String> = session_data
+        .contacts
+        .iter()
+        .map(|c| c.their_jid.clone())
+        .collect();
     for c in contacts {
         if !existing_jids.contains(&c.their_jid) {
             session_data.contacts.push(c);
@@ -283,13 +300,17 @@ fn main() -> anyhow::Result<()> {
         Commands::ImportWhatsappRust { database } => {
             info!("Importing whatsapp-rust session from {:?}", database);
 
-            let session =
-                universal_whatsapp_core::parsers::whatsapp_rust::import_whatsapp_rust_db(&database)?;
+            let session = universal_whatsapp_core::parsers::whatsapp_rust::import_whatsapp_rust_db(
+                &database,
+            )?;
 
             let db = init_database(&output_path)?;
             db.import_canonical_session(&session)?;
 
-            info!("Successfully imported whatsapp-rust session to {:?}", output_path);
+            info!(
+                "Successfully imported whatsapp-rust session to {:?}",
+                output_path
+            );
             info!("Device JID: {}", session.device.jid);
         }
 
@@ -302,7 +323,9 @@ fn main() -> anyhow::Result<()> {
             match format.as_deref() {
                 Some("baileys") => {
                     let output = out.unwrap_or_else(|| PathBuf::from("baileys_auth_info"));
-                    universal_whatsapp_core::parsers::baileys::export_to_baileys(&session, &output)?;
+                    universal_whatsapp_core::parsers::baileys::export_to_baileys(
+                        &session, &output,
+                    )?;
                     info!("Exported session to baileys format at {:?}", output);
                 }
                 Some("sigilo") => {
@@ -312,12 +335,16 @@ fn main() -> anyhow::Result<()> {
                 }
                 Some("whatsapp-rust") => {
                     let output = out.unwrap_or_else(|| PathBuf::from("whatsapp-rust.db"));
-                    universal_whatsapp_core::parsers::whatsapp_rust::export_to_whatsapp_rust(&session, &output)?;
+                    universal_whatsapp_core::parsers::whatsapp_rust::export_to_whatsapp_rust(
+                        &session, &output,
+                    )?;
                     info!("Exported session to whatsapp-rust format at {:?}", output);
                 }
                 Some("whatsmeow") => {
                     let output = out.unwrap_or_else(|| PathBuf::from("whatsmeow.db"));
-                    universal_whatsapp_core::parsers::whatsmeow::export_to_whatsmeow(&session, &output)?;
+                    universal_whatsapp_core::parsers::whatsmeow::export_to_whatsmeow(
+                        &session, &output,
+                    )?;
                     info!("Exported session to whatsmeow format at {:?}", output);
                 }
                 Some("json") | None => {

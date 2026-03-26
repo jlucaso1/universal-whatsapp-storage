@@ -1,9 +1,9 @@
 #[cfg(test)]
 mod tests {
-    use crate::parsers::baileys;
     use crate::database::Database;
-    use tempfile::TempDir;
+    use crate::parsers::baileys;
     use std::path::Path;
+    use tempfile::TempDir;
 
     const TESTDATA_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/baileys");
 
@@ -59,34 +59,61 @@ mod tests {
         assert_eq!(device.pre_key_id_offset, 10);
         assert_eq!(device.next_pre_key_id, 100);
         assert_eq!(device.props_hash.as_deref(), Some("abc123hash"));
-        assert_eq!(device.adv_secret_key.as_deref(), Some("FxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxc="));
+        assert_eq!(
+            device.adv_secret_key.as_deref(),
+            Some("FxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxc=")
+        );
 
         // Verify signal identities parsed
         assert_eq!(session.identity_keys.len(), 1);
-        assert_eq!(session.identity_keys[0].their_jid, "5511888880000@s.whatsapp.net");
+        assert_eq!(
+            session.identity_keys[0].their_jid,
+            "5511888880000@s.whatsapp.net"
+        );
         assert_eq!(session.identity_keys[0].identity_key.len(), 32);
-        assert!(session.identity_keys[0].identity_key.iter().all(|&b| b == 0x07));
+        assert!(session.identity_keys[0]
+            .identity_key
+            .iter()
+            .all(|&b| b == 0x07));
 
         // Verify contacts from me
         assert_eq!(session.contacts.len(), 1);
-        assert_eq!(session.contacts[0].their_jid, "5511999990000@s.whatsapp.net");
+        assert_eq!(
+            session.contacts[0].their_jid,
+            "5511999990000@s.whatsapp.net"
+        );
         assert_eq!(session.contacts[0].full_name, "Test User");
         assert_eq!(session.contacts[0].push_name, "TestPush");
         assert_eq!(session.contacts[0].business_name, "Test Business");
 
         // Verify account fields (fix #3)
-        assert!(device.account_bytes.is_some(), "account_bytes (details) should be parsed");
-        assert!(device.adv_account_sig_key.is_some(), "adv_account_sig_key should be parsed");
+        assert!(
+            device.account_bytes.is_some(),
+            "account_bytes (details) should be parsed"
+        );
+        assert!(
+            device.adv_account_sig_key.is_some(),
+            "adv_account_sig_key should be parsed"
+        );
         let sig_key = device.adv_account_sig_key.as_ref().unwrap();
         assert_eq!(sig_key.len(), 32);
         assert!(sig_key.iter().all(|&b| b == 0x12));
-        assert!(device.adv_account_sig.is_some(), "adv_account_sig should be parsed");
+        assert!(
+            device.adv_account_sig.is_some(),
+            "adv_account_sig should be parsed"
+        );
         assert_eq!(device.adv_account_sig.as_ref().unwrap().len(), 64);
-        assert!(device.adv_device_sig.is_some(), "adv_device_sig should be parsed");
+        assert!(
+            device.adv_device_sig.is_some(),
+            "adv_device_sig should be parsed"
+        );
         assert_eq!(device.adv_device_sig.as_ref().unwrap().len(), 64);
 
         // Verify routingInfo parsed
-        assert!(device.edge_routing_info.is_some(), "edge_routing_info should be parsed from routingInfo");
+        assert!(
+            device.edge_routing_info.is_some(),
+            "edge_routing_info should be parsed from routingInfo"
+        );
     }
 
     #[test]
@@ -174,7 +201,8 @@ mod tests {
     fn test_parse_session_file_from_fixture() {
         let path = Path::new(TESTDATA_DIR).join("session-5511888880000_1.json");
         let data = std::fs::read_to_string(path).unwrap();
-        let sessions = baileys::parse_baileys_session_file("session-5511888880000_1.json", &data).unwrap();
+        let sessions =
+            baileys::parse_baileys_session_file("session-5511888880000_1.json", &data).unwrap();
 
         assert_eq!(sessions.len(), 1);
         assert_eq!(sessions[0].their_jid, "5511888880000");
@@ -202,7 +230,9 @@ mod tests {
     fn test_parse_identity_key_file_from_fixture() {
         let path = Path::new(TESTDATA_DIR).join("identity-key-5511888880000_1.json");
         let data = std::fs::read_to_string(path).unwrap();
-        let keys = baileys::parse_baileys_identity_key_file("identity-key-5511888880000_1.json", &data).unwrap();
+        let keys =
+            baileys::parse_baileys_identity_key_file("identity-key-5511888880000_1.json", &data)
+                .unwrap();
 
         assert_eq!(keys.len(), 1);
         assert_eq!(keys[0].their_jid, "5511888880000_1");
@@ -215,12 +245,14 @@ mod tests {
 
     #[test]
     fn test_parse_sender_key_file_from_fixture() {
-        let path = Path::new(TESTDATA_DIR).join("sender-key-120363000000000000@g.us--5511888880000_1--0.json");
+        let path = Path::new(TESTDATA_DIR)
+            .join("sender-key-120363000000000000@g.us--5511888880000_1--0.json");
         let data = std::fs::read_to_string(path).unwrap();
         let keys = baileys::parse_baileys_sender_key_file(
             "sender-key-120363000000000000@g.us--5511888880000_1--0.json",
             &data,
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!(keys.len(), 1);
         assert_eq!(keys[0].group_jid, "120363000000000000@g.us");
@@ -234,7 +266,11 @@ mod tests {
     fn test_parse_app_state_sync_key_from_fixture() {
         let path = Path::new(TESTDATA_DIR).join("app-state-sync-key-AAAAAAFF.json");
         let data = std::fs::read_to_string(path).unwrap();
-        let keys = baileys::parse_baileys_app_state_sync_key_file("app-state-sync-key-AAAAAAFF.json", &data).unwrap();
+        let keys = baileys::parse_baileys_app_state_sync_key_file(
+            "app-state-sync-key-AAAAAAFF.json",
+            &data,
+        )
+        .unwrap();
 
         assert_eq!(keys.len(), 1);
         assert_eq!(keys[0].key_id, b"AAAAAAFF");
@@ -255,7 +291,9 @@ mod tests {
             let entry = entry.unwrap();
             let path = entry.path();
             let filename = path.file_name().unwrap().to_str().unwrap().to_string();
-            if !path.is_file() || filename == "creds.json" { continue; }
+            if !path.is_file() || filename == "creds.json" {
+                continue;
+            }
             let content = std::fs::read_to_string(&path).unwrap();
 
             if filename.starts_with("session-") {
@@ -275,7 +313,9 @@ mod tests {
                     session.sender_keys.extend(parsed);
                 }
             } else if filename.starts_with("app-state-sync-key-") {
-                if let Ok(parsed) = baileys::parse_baileys_app_state_sync_key_file(&filename, &content) {
+                if let Ok(parsed) =
+                    baileys::parse_baileys_app_state_sync_key_file(&filename, &content)
+                {
                     session.app_state_keys.extend(parsed);
                 }
             }
@@ -284,9 +324,18 @@ mod tests {
         // Verify all file types were loaded
         assert!(!session.sessions.is_empty(), "Sessions should be loaded");
         assert!(!session.pre_keys.is_empty(), "Pre-keys should be loaded");
-        assert!(session.identity_keys.len() >= 2, "Identity keys from creds + file");
-        assert!(!session.sender_keys.is_empty(), "Sender keys should be loaded");
-        assert!(!session.app_state_keys.is_empty(), "App state keys should be loaded");
+        assert!(
+            session.identity_keys.len() >= 2,
+            "Identity keys from creds + file"
+        );
+        assert!(
+            !session.sender_keys.is_empty(),
+            "Sender keys should be loaded"
+        );
+        assert!(
+            !session.app_state_keys.is_empty(),
+            "App state keys should be loaded"
+        );
     }
 
     // ---- Export + Re-Import Roundtrip ----
@@ -312,20 +361,53 @@ mod tests {
 
         // Verify critical fields survived roundtrip
         assert_eq!(original.device.jid, reimported.device.jid);
-        assert_eq!(original.device.registration_id, reimported.device.registration_id);
-        assert_eq!(original.device.noise_key_public, reimported.device.noise_key_public);
-        assert_eq!(original.device.noise_key_private, reimported.device.noise_key_private);
-        assert_eq!(original.device.identity_key_public, reimported.device.identity_key_public);
-        assert_eq!(original.device.signed_pre_key, reimported.device.signed_pre_key);
-        assert_eq!(original.device.signed_pre_key_id, reimported.device.signed_pre_key_id);
-        assert_eq!(original.device.signed_pre_key_signature, reimported.device.signed_pre_key_signature);
+        assert_eq!(
+            original.device.registration_id,
+            reimported.device.registration_id
+        );
+        assert_eq!(
+            original.device.noise_key_public,
+            reimported.device.noise_key_public
+        );
+        assert_eq!(
+            original.device.noise_key_private,
+            reimported.device.noise_key_private
+        );
+        assert_eq!(
+            original.device.identity_key_public,
+            reimported.device.identity_key_public
+        );
+        assert_eq!(
+            original.device.signed_pre_key,
+            reimported.device.signed_pre_key
+        );
+        assert_eq!(
+            original.device.signed_pre_key_id,
+            reimported.device.signed_pre_key_id
+        );
+        assert_eq!(
+            original.device.signed_pre_key_signature,
+            reimported.device.signed_pre_key_signature
+        );
         assert_eq!(original.device.platform, reimported.device.platform);
 
         // Fix #3: account fields survive roundtrip
-        assert_eq!(original.device.adv_account_sig_key, reimported.device.adv_account_sig_key);
-        assert_eq!(original.device.adv_account_sig, reimported.device.adv_account_sig);
-        assert_eq!(original.device.adv_device_sig, reimported.device.adv_device_sig);
-        assert_eq!(original.device.account_bytes, reimported.device.account_bytes);
+        assert_eq!(
+            original.device.adv_account_sig_key,
+            reimported.device.adv_account_sig_key
+        );
+        assert_eq!(
+            original.device.adv_account_sig,
+            reimported.device.adv_account_sig
+        );
+        assert_eq!(
+            original.device.adv_device_sig,
+            reimported.device.adv_device_sig
+        );
+        assert_eq!(
+            original.device.account_bytes,
+            reimported.device.account_bytes
+        );
     }
 
     // ---- Fix #1: Session data export preserves actual data ----
@@ -354,18 +436,22 @@ mod tests {
             ..Default::default()
         });
         session.sessions = vec![Session {
-            id: None, device_id: 0,
+            id: None,
+            device_id: 0,
             their_jid: "5511888880000@s.whatsapp.net".to_string(),
             their_device_id: 3,
             session_data: session_bytes.clone(),
-            created_at: now, updated_at: now,
+            created_at: now,
+            updated_at: now,
         }];
 
         let temp_dir = TempDir::new().unwrap();
         baileys::export_to_baileys(&session, temp_dir.path()).unwrap();
 
         // Verify the session file exists with correct filename format
-        let session_file = temp_dir.path().join("session-5511888880000_s.whatsapp.net_3.json");
+        let session_file = temp_dir
+            .path()
+            .join("session-5511888880000_s.whatsapp.net_3.json");
         assert!(session_file.exists(), "Session file should be created");
 
         // Read and verify the session data is the actual data, not a stub
@@ -373,9 +459,22 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_str(&content).unwrap();
         let sessions = parsed.get("_sessions").unwrap();
         let session_value = sessions.get("session").unwrap();
-        assert_eq!(session_value.get("registrationId").unwrap().as_i64().unwrap(), 99999);
         assert_eq!(
-            session_value.get("currentRatchet").unwrap().get("rootKey").unwrap().as_str().unwrap(),
+            session_value
+                .get("registrationId")
+                .unwrap()
+                .as_i64()
+                .unwrap(),
+            99999
+        );
+        assert_eq!(
+            session_value
+                .get("currentRatchet")
+                .unwrap()
+                .get("rootKey")
+                .unwrap()
+                .as_str()
+                .unwrap(),
             "test123"
         );
 
@@ -383,7 +482,8 @@ mod tests {
         let reimported = baileys::parse_baileys_session_file(
             "session-5511888880000_s.whatsapp.net_3.json",
             &content,
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!(reimported.len(), 1);
         assert_eq!(reimported[0].session_data, session_bytes);
     }
@@ -407,7 +507,8 @@ mod tests {
             ..Default::default()
         });
         session.app_state_keys = vec![AppStateKey {
-            id: None, device_id: 0,
+            id: None,
+            device_id: 0,
             key_id: b"TESTKEY1".to_vec(),
             key_data: vec![0xAB; 32],
             timestamp: now,
@@ -419,19 +520,35 @@ mod tests {
         baileys::export_to_baileys(&session, temp_dir.path()).unwrap();
 
         let key_file = temp_dir.path().join("app-state-sync-key-TESTKEY1.json");
-        assert!(key_file.exists(), "App state sync key file should be created");
+        assert!(
+            key_file.exists(),
+            "App state sync key file should be created"
+        );
 
         let content = std::fs::read_to_string(&key_file).unwrap();
         let parsed: serde_json::Value = serde_json::from_str(&content).unwrap();
         assert!(parsed.get("keyData").is_some(), "Should have keyData field");
-        assert!(parsed.get("fingerprint").is_some(), "Should have fingerprint field");
-        assert_eq!(parsed.get("fingerprint").unwrap().get("rawId").unwrap().as_i64().unwrap(), 42);
+        assert!(
+            parsed.get("fingerprint").is_some(),
+            "Should have fingerprint field"
+        );
+        assert_eq!(
+            parsed
+                .get("fingerprint")
+                .unwrap()
+                .get("rawId")
+                .unwrap()
+                .as_i64()
+                .unwrap(),
+            42
+        );
 
         // Re-import and verify
         let reimported = baileys::parse_baileys_app_state_sync_key_file(
             "app-state-sync-key-TESTKEY1.json",
             &content,
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!(reimported.len(), 1);
         assert_eq!(reimported[0].key_data, vec![0xAB; 32]);
     }
@@ -456,16 +573,43 @@ mod tests {
 
         // Verify all fields
         assert_eq!(original.device.jid, exported.device.jid);
-        assert_eq!(original.device.registration_id, exported.device.registration_id);
-        assert_eq!(original.device.noise_key_public, exported.device.noise_key_public);
-        assert_eq!(original.device.noise_key_private, exported.device.noise_key_private);
-        assert_eq!(original.device.identity_key_public, exported.device.identity_key_public);
-        assert_eq!(original.device.identity_key_private, exported.device.identity_key_private);
-        assert_eq!(original.device.signed_pre_key, exported.device.signed_pre_key);
-        assert_eq!(original.device.signed_pre_key_private, exported.device.signed_pre_key_private);
-        assert_eq!(original.device.signed_pre_key_signature, exported.device.signed_pre_key_signature);
+        assert_eq!(
+            original.device.registration_id,
+            exported.device.registration_id
+        );
+        assert_eq!(
+            original.device.noise_key_public,
+            exported.device.noise_key_public
+        );
+        assert_eq!(
+            original.device.noise_key_private,
+            exported.device.noise_key_private
+        );
+        assert_eq!(
+            original.device.identity_key_public,
+            exported.device.identity_key_public
+        );
+        assert_eq!(
+            original.device.identity_key_private,
+            exported.device.identity_key_private
+        );
+        assert_eq!(
+            original.device.signed_pre_key,
+            exported.device.signed_pre_key
+        );
+        assert_eq!(
+            original.device.signed_pre_key_private,
+            exported.device.signed_pre_key_private
+        );
+        assert_eq!(
+            original.device.signed_pre_key_signature,
+            exported.device.signed_pre_key_signature
+        );
         assert_eq!(original.device.platform, exported.device.platform);
-        assert_eq!(original.device.adv_secret_key, exported.device.adv_secret_key);
+        assert_eq!(
+            original.device.adv_secret_key,
+            exported.device.adv_secret_key
+        );
         assert_eq!(original.device.props_hash, exported.device.props_hash);
 
         // Verify identity keys survived

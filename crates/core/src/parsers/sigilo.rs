@@ -264,8 +264,8 @@ fn parse_device_from_signal_storage(
         if let Some(signal_meta) = stores.get("signal-meta-store").and_then(|v| v.as_array()) {
             for entry in signal_meta {
                 if let (Some(k), Some(v)) = (entry.get("k"), entry.get("v")) {
-                    let key_str = get_string_field_value(k)
-                        .or_else(|| k.as_str().map(|s| s.to_string()));
+                    let key_str =
+                        get_string_field_value(k).or_else(|| k.as_str().map(|s| s.to_string()));
                     if key_str.as_deref() == Some("signal_reg_id") {
                         // Try typed format: v.v.value.v
                         if let Some(inner_obj) = v.get("v") {
@@ -297,8 +297,8 @@ fn parse_device_from_signal_storage(
         if let Some(signal_meta) = stores.get("signal-meta-store").and_then(|v| v.as_array()) {
             for entry in signal_meta {
                 if let (Some(k), Some(v)) = (entry.get("k"), entry.get("v")) {
-                    let key_name = get_string_field_value(k)
-                        .or_else(|| k.as_str().map(|s| s.to_string()));
+                    let key_name =
+                        get_string_field_value(k).or_else(|| k.as_str().map(|s| s.to_string()));
                     if let Some(key_str) = key_name {
                         match key_str.as_str() {
                             "signal_reg_id" => {} // Already extracted above
@@ -307,10 +307,17 @@ fn parse_device_from_signal_storage(
                                 let mut found = false;
                                 if let Some(inner_obj) = v.get("v") {
                                     if let Some(value_obj) = inner_obj.get("value") {
-                                        if let Some(enc_obj) = value_obj.get("v").and_then(|v| v.as_object()) {
-                                            if let Some(_enc_key) = enc_obj.get("encKey").and_then(|v| v.as_str()) {
-                                                if let Some(data) = enc_obj.get("value").and_then(|v| v.as_str()) {
-                                                    match decrypt_aes_ctr_value(data, &hkdf_keys[1]) {
+                                        if let Some(enc_obj) =
+                                            value_obj.get("v").and_then(|v| v.as_object())
+                                        {
+                                            if let Some(_enc_key) =
+                                                enc_obj.get("encKey").and_then(|v| v.as_str())
+                                            {
+                                                if let Some(data) =
+                                                    enc_obj.get("value").and_then(|v| v.as_str())
+                                                {
+                                                    match decrypt_aes_ctr_value(data, &hkdf_keys[1])
+                                                    {
                                                         Ok(decrypted) => {
                                                             identity_public = CryptoValidator::strip_signal_prefix(&decrypted);
                                                             found = true;
@@ -328,7 +335,8 @@ fn parse_device_from_signal_storage(
                                 if !found {
                                     if let Some(data) = v.get("value").and_then(|v| v.as_str()) {
                                         if let Ok(decoded) = BASE64.decode(data) {
-                                            identity_public = CryptoValidator::strip_signal_prefix(&decoded);
+                                            identity_public =
+                                                CryptoValidator::strip_signal_prefix(&decoded);
                                         }
                                     }
                                 }
@@ -339,10 +347,17 @@ fn parse_device_from_signal_storage(
                                 let mut found = false;
                                 if let Some(inner_obj) = v.get("v") {
                                     if let Some(value_obj) = inner_obj.get("value") {
-                                        if let Some(enc_obj) = value_obj.get("v").and_then(|v| v.as_object()) {
-                                            if let Some(_enc_key) = enc_obj.get("encKey").and_then(|v| v.as_str()) {
-                                                if let Some(data) = enc_obj.get("value").and_then(|v| v.as_str()) {
-                                                    match decrypt_aes_ctr_value(data, &hkdf_keys[0]) {
+                                        if let Some(enc_obj) =
+                                            value_obj.get("v").and_then(|v| v.as_object())
+                                        {
+                                            if let Some(_enc_key) =
+                                                enc_obj.get("encKey").and_then(|v| v.as_str())
+                                            {
+                                                if let Some(data) =
+                                                    enc_obj.get("value").and_then(|v| v.as_str())
+                                                {
+                                                    match decrypt_aes_ctr_value(data, &hkdf_keys[0])
+                                                    {
                                                         Ok(decrypted) => {
                                                             let key = CryptoValidator::strip_signal_prefix(&decrypted);
                                                             if key.len() == 32 {
@@ -363,7 +378,8 @@ fn parse_device_from_signal_storage(
                                 if !found {
                                     if let Some(data) = v.get("value").and_then(|v| v.as_str()) {
                                         if let Ok(decoded) = BASE64.decode(data) {
-                                            let key = CryptoValidator::strip_signal_prefix(&decoded);
+                                            let key =
+                                                CryptoValidator::strip_signal_prefix(&decoded);
                                             if key.len() == 32 {
                                                 identity_private = Some(key);
                                             }
@@ -433,8 +449,8 @@ fn parse_device_from_signal_storage(
                         }
                     }
                     if let Some(key_id) = get_object_field(v, "keyId") {
-                        if let Some(n) = get_number_field_value(key_id)
-                            .or_else(|| key_id.as_f64()) {
+                        if let Some(n) = get_number_field_value(key_id).or_else(|| key_id.as_f64())
+                        {
                             signed_pre_key_id = n as u32;
                         }
                     }
@@ -451,8 +467,9 @@ fn parse_device_from_signal_storage(
         if let Some(noise_info) = stores.get("signal-meta-store").and_then(|v| v.as_array()) {
             for entry in noise_info {
                 if let (Some(k), Some(v)) = (entry.get("k"), entry.get("v")) {
-                    if let Some(key_str) = get_string_field_value(k)
-                        .or_else(|| k.as_str().map(|s| s.to_string())) {
+                    if let Some(key_str) =
+                        get_string_field_value(k).or_else(|| k.as_str().map(|s| s.to_string()))
+                    {
                         if key_str == "WANoiseInfo" {
                             if let Some(obj) = get_object_field(v, "value") {
                                 if let Some(pub_key) = get_object_field(obj, "pubKey") {
@@ -486,14 +503,17 @@ fn parse_device_from_signal_storage(
             if let Some(identity_store_arr) = identity_store.as_array() {
                 for entry in identity_store_arr {
                     if let (Some(k), Some(v)) = (entry.get("k"), entry.get("v")) {
-                        if let Some(key_id) = get_string_field_value(k)
-                            .or_else(|| k.as_str().map(|s| s.to_string())) {
+                        if let Some(key_id) =
+                            get_string_field_value(k).or_else(|| k.as_str().map(|s| s.to_string()))
+                        {
                             // Match our device: key starts with our JID user prefix
                             let key_user_part = key_id.split(':').next().unwrap_or("");
                             if !jid_user_prefix.is_empty() && key_user_part == jid_user_prefix {
                                 if let Some(inner_value) = v.get("v") {
                                     if let Some(inner_obj) = inner_value.as_object() {
-                                        if let Some(identity_key_wrapper) = inner_obj.get("identityKey") {
+                                        if let Some(identity_key_wrapper) =
+                                            inner_obj.get("identityKey")
+                                        {
                                             if let Some(identity_key_str) = identity_key_wrapper
                                                 .get("v")
                                                 .and_then(|v| v.as_str())
@@ -505,7 +525,8 @@ fn parse_device_from_signal_storage(
                                                     .collect();
                                                 // Identity key format: 0x05 prefix + 32-byte key
                                                 if identity_bytes.len() >= 33 {
-                                                    identity_public = identity_bytes[1..33].to_vec();
+                                                    identity_public =
+                                                        identity_bytes[1..33].to_vec();
                                                     tracing::debug!(
                                                         "Extracted own identity key from identity-store for {}",
                                                         key_id
@@ -604,7 +625,11 @@ fn parse_model_storage_full(session_dir: &Path, now: i64) -> ModelStorageData {
     if let Some(contact_store) = stores.get("contact").and_then(|v| v.as_array()) {
         for entry in contact_store {
             if let Some(v) = entry.get("v") {
-                let jid = v.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let jid = v
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 let phone = v.get("phoneNumber").and_then(|v| v.as_str()).unwrap_or("");
                 if !jid.is_empty() {
                     contacts.push(Contact {
@@ -615,7 +640,9 @@ fn parse_model_storage_full(session_dir: &Path, now: i64) -> ModelStorageData {
                         full_name: String::new(),
                         push_name: String::new(),
                         business_name: String::new(),
-                        redacted_phone: if phone.is_empty() { None } else {
+                        redacted_phone: if phone.is_empty() {
+                            None
+                        } else {
                             Some(phone.split('@').next().unwrap_or(phone).to_string())
                         },
                         created_at: now,
@@ -632,8 +659,16 @@ fn parse_model_storage_full(session_dir: &Path, now: i64) -> ModelStorageData {
             if let Some(v) = entry.get("v") {
                 // Can be nested: v.v.{lid, pn} or flat: v.{lid, pn}
                 let inner = v.get("v").unwrap_or(v);
-                let lid = inner.get("lid").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                let pn = inner.get("pn").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let lid = inner
+                    .get("lid")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let pn = inner
+                    .get("pn")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 if !lid.is_empty() && !pn.is_empty() {
                     lid_mappings.push(LidMapping {
                         id: None,
@@ -660,7 +695,10 @@ fn parse_model_storage_full(session_dir: &Path, now: i64) -> ModelStorageData {
                 if jid.contains("@lid") && !phone.is_empty() {
                     let lid_user = jid.split('@').next().unwrap_or("").to_string();
                     let pn_user = phone.split('@').next().unwrap_or("").to_string();
-                    if !lid_user.is_empty() && !pn_user.is_empty() && !existing_lids.contains(&lid_user) {
+                    if !lid_user.is_empty()
+                        && !pn_user.is_empty()
+                        && !existing_lids.contains(&lid_user)
+                    {
                         lid_mappings.push(LidMapping {
                             id: None,
                             lid: lid_user,
@@ -679,16 +717,30 @@ fn parse_model_storage_full(session_dir: &Path, now: i64) -> ModelStorageData {
     if let Some(cv_store) = stores.get("collection-version").and_then(|v| v.as_array()) {
         for entry in cv_store {
             if let Some(v) = entry.get("v") {
-                let name = v.get("collection").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let name = v
+                    .get("collection")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 let version = v.get("version").and_then(|v| v.as_i64()).unwrap_or(0);
-                let hash = v.get("ltHash").and_then(|h| {
-                    h.get("_b").and_then(|b| b.as_str()).and_then(|s| BASE64.decode(s).ok())
-                }).unwrap_or_default();
+                let hash = v
+                    .get("ltHash")
+                    .and_then(|h| {
+                        h.get("_b")
+                            .and_then(|b| b.as_str())
+                            .and_then(|s| BASE64.decode(s).ok())
+                    })
+                    .unwrap_or_default();
                 if !name.is_empty() {
                     data.app_state_versions.push(AppStateVersion {
-                        id: None, device_id: 0, name, version, hash,
+                        id: None,
+                        device_id: 0,
+                        name,
+                        version,
+                        hash,
                         state_data: serde_json::to_vec(v).ok(),
-                        created_at: now, updated_at: now,
+                        created_at: now,
+                        updated_at: now,
                     });
                 }
             }
@@ -699,11 +751,16 @@ fn parse_model_storage_full(session_dir: &Path, now: i64) -> ModelStorageData {
     if let Some(dl_store) = stores.get("device-list").and_then(|v| v.as_array()) {
         for entry in dl_store {
             if let Some(v) = entry.get("v") {
-                let id = v.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let id = v
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 let deleted = v.get("deleted").and_then(|v| v.as_bool()).unwrap_or(false);
                 if !id.is_empty() && !deleted {
                     data.paired_devices.push(PairedDevice {
-                        id: None, device_id: 0,
+                        id: None,
+                        device_id: 0,
                         device_jid: id,
                         device_name: None,
                         is_primary: false,
@@ -740,12 +797,19 @@ fn enrich_device_from_storage(session_dir: &Path, device: &mut Device) {
     let ms_path = session_dir.join("model-storage.json");
     if let Ok(content) = std::fs::read_to_string(&ms_path) {
         if let Ok(ms) = serde_json::from_str::<Value>(&content) {
-            if let Some(prefs) = ms.get("stores").and_then(|s| s.get("user-prefs")).and_then(|v| v.as_array()) {
+            if let Some(prefs) = ms
+                .get("stores")
+                .and_then(|s| s.get("user-prefs"))
+                .and_then(|v| v.as_array())
+            {
                 for entry in prefs {
                     let key = entry.get("k").and_then(|v| v.as_str()).unwrap_or("");
                     let val = entry.get("v").and_then(|v| v.get("value"));
                     if key == "WARoutingInfo" {
-                        if let Some(er) = val.and_then(|v| v.get("edgeRouting")).and_then(|v| v.as_str()) {
+                        if let Some(er) = val
+                            .and_then(|v| v.get("edgeRouting"))
+                            .and_then(|v| v.as_str())
+                        {
                             if let Ok(decoded) = BASE64.decode(er) {
                                 device.edge_routing_info = Some(decoded);
                             }
@@ -764,11 +828,15 @@ fn parse_pre_keys_from_signal_storage(root: &Value, now: i64) -> Result<Vec<PreK
         if let Some(prekey_store) = stores.get("prekey-store").and_then(|v| v.as_array()) {
             for entry in prekey_store {
                 if let (Some(k), Some(v)) = (entry.get("k"), entry.get("v")) {
-                    if let Some(key_id) = get_number_field_value(k)
-                        .or_else(|| k.as_f64()) {
+                    if let Some(key_id) = get_number_field_value(k).or_else(|| k.as_f64()) {
                         // Try buffer format, then JSON object (serialize whole value)
-                        let data = extract_buffer_from_value(v)
-                            .or_else(|| if v.is_object() { serde_json::to_vec(v).ok() } else { None });
+                        let data = extract_buffer_from_value(v).or_else(|| {
+                            if v.is_object() {
+                                serde_json::to_vec(v).ok()
+                            } else {
+                                None
+                            }
+                        });
                         if let Some(data) = data {
                             if CryptoValidator::validate_pre_key(&data).is_ok() {
                                 pre_keys.push(PreKey {
@@ -803,16 +871,15 @@ fn parse_sessions_from_signal_storage(root: &Value, now: i64) -> Result<Vec<Sess
                         .unwrap_or_default();
 
                     // Try buffer format, then JSON object format
-                    let data = extract_buffer_from_value(v)
-                        .or_else(|| {
-                            // Real sigilo stores sessions as JSON objects
-                            // Serialize the whole value as the session data
-                            if v.is_object() {
-                                serde_json::to_vec(v).ok()
-                            } else {
-                                None
-                            }
-                        });
+                    let data = extract_buffer_from_value(v).or_else(|| {
+                        // Real sigilo stores sessions as JSON objects
+                        // Serialize the whole value as the session data
+                        if v.is_object() {
+                            serde_json::to_vec(v).ok()
+                        } else {
+                            None
+                        }
+                    });
 
                     if let Some(data) = data {
                         if CryptoValidator::validate_session_data(&data).is_ok() {
@@ -821,9 +888,23 @@ fn parse_sessions_from_signal_storage(root: &Value, now: i64) -> Result<Vec<Sess
                                 let after = &jid[idx + 1..];
                                 // Only split if the part after ':' is purely numeric (before @)
                                 let device_part = after.split('@').next().unwrap_or(after);
-                                if device_part.chars().all(|c| c.is_ascii_digit()) && !device_part.is_empty() {
-                                    (format!("{}@{}", before, after.split('.').next().unwrap_or(after).split('@').nth(1).unwrap_or("lid")),
-                                     device_part.parse().unwrap_or(0))
+                                if device_part.chars().all(|c| c.is_ascii_digit())
+                                    && !device_part.is_empty()
+                                {
+                                    (
+                                        format!(
+                                            "{}@{}",
+                                            before,
+                                            after
+                                                .split('.')
+                                                .next()
+                                                .unwrap_or(after)
+                                                .split('@')
+                                                .nth(1)
+                                                .unwrap_or("lid")
+                                        ),
+                                        device_part.parse().unwrap_or(0),
+                                    )
                                 } else {
                                     (jid, 0)
                                 }
@@ -862,12 +943,17 @@ fn parse_sender_keys_from_signal_storage(root: &Value, now: i64) -> Result<Vec<S
                         .or_else(|| k.as_str().map(|s| s.to_string()))
                         .unwrap_or_default();
 
-                    let data = extract_buffer_from_value(v)
-                        .or_else(|| if v.is_object() { serde_json::to_vec(v).ok() } else { None });
+                    let data = extract_buffer_from_value(v).or_else(|| {
+                        if v.is_object() {
+                            serde_json::to_vec(v).ok()
+                        } else {
+                            None
+                        }
+                    });
 
                     // Split sender key address: "group::participant" or "group:participant"
                     let (group_jid, participant_jid) = if let Some(idx) = key_str.find("::") {
-                        (key_str[..idx].to_string(), key_str[idx+2..].to_string())
+                        (key_str[..idx].to_string(), key_str[idx + 2..].to_string())
                     } else {
                         (key_str, String::new())
                     };
@@ -1127,10 +1213,7 @@ fn write_signal_storage(session: &CanonicalSession, session_dir: &Path) -> Resul
             "kp": "key"
         }));
     }
-    stores.insert(
-        "sync-keys".to_string(),
-        serde_json::Value::Array(sync_keys),
-    );
+    stores.insert("sync-keys".to_string(), serde_json::Value::Array(sync_keys));
 
     let signal_path = session_dir.join("signal-storage.json");
     let content = serde_json::to_string_pretty(&serde_json::json!({ "stores": stores }))
@@ -1179,19 +1262,29 @@ fn write_model_storage(session: &CanonicalSession, session_dir: &Path) -> Result
                 "kp": "id"
             })
         }).collect();
-        stores.insert("contact".to_string(), serde_json::Value::Array(contact_store));
+        stores.insert(
+            "contact".to_string(),
+            serde_json::Value::Array(contact_store),
+        );
     }
 
     // Export LID mappings
     if !session.lid_mappings.is_empty() {
-        let lid_store: Vec<serde_json::Value> = session.lid_mappings.iter().map(|m| {
-            serde_json::json!({
-                "k": m.lid,
-                "v": { "lid": m.lid, "pn": m.phone_number },
-                "kp": "lid"
+        let lid_store: Vec<serde_json::Value> = session
+            .lid_mappings
+            .iter()
+            .map(|m| {
+                serde_json::json!({
+                    "k": m.lid,
+                    "v": { "lid": m.lid, "pn": m.phone_number },
+                    "kp": "lid"
+                })
             })
-        }).collect();
-        stores.insert("lid-pn-mapping".to_string(), serde_json::Value::Array(lid_store));
+            .collect();
+        stores.insert(
+            "lid-pn-mapping".to_string(),
+            serde_json::Value::Array(lid_store),
+        );
     }
 
     if stores.is_empty() {

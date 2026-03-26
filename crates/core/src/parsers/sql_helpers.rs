@@ -17,7 +17,13 @@ where
     P: rusqlite::ToSql,
     F: FnMut(&rusqlite::Row) -> rusqlite::Result<Option<T>>,
 {
-    load_collection_inner(conn, sql, &[&param as &dyn rusqlite::ToSql], map_fn, table_name)
+    load_collection_inner(
+        conn,
+        sql,
+        &[&param as &dyn rusqlite::ToSql],
+        map_fn,
+        table_name,
+    )
 }
 
 /// Load a collection with no filter parameter (e.g., lid_mappings not scoped to device).
@@ -44,8 +50,12 @@ where
     F: FnMut(&rusqlite::Row) -> rusqlite::Result<Option<T>>,
 {
     let mut result = Vec::new();
-    let Ok(mut stmt) = conn.prepare(sql) else { return result };
-    let Ok(rows) = stmt.query_map(params, |row| map_fn(row)) else { return result };
+    let Ok(mut stmt) = conn.prepare(sql) else {
+        return result;
+    };
+    let Ok(rows) = stmt.query_map(params, |row| map_fn(row)) else {
+        return result;
+    };
 
     result.extend(rows.flatten().flatten());
     debug!("Loaded {} {} entries", result.len(), table_name);

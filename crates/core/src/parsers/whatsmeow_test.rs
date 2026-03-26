@@ -170,18 +170,15 @@ mod tests {
         // both public and private will be set to the private key value.
         // The private keys must survive exactly.
         assert_eq!(
-            original.device.identity_key_private,
-            reimported.device.identity_key_private,
+            original.device.identity_key_private, reimported.device.identity_key_private,
             "identity_key_private must survive roundtrip"
         );
         assert_eq!(
-            original.device.noise_key_private,
-            reimported.device.noise_key_private,
+            original.device.noise_key_private, reimported.device.noise_key_private,
             "noise_key_private must survive roundtrip"
         );
         assert_eq!(
-            original.device.signed_pre_key_private,
-            reimported.device.signed_pre_key_private,
+            original.device.signed_pre_key_private, reimported.device.signed_pre_key_private,
             "signed_pre_key_private must survive roundtrip"
         );
         assert_eq!(
@@ -261,10 +258,7 @@ mod tests {
             reimported.message_secrets.len()
         );
         assert_eq!(original.contacts.len(), reimported.contacts.len());
-        assert_eq!(
-            original.chat_settings.len(),
-            reimported.chat_settings.len()
-        );
+        assert_eq!(original.chat_settings.len(), reimported.chat_settings.len());
     }
 
     #[test]
@@ -328,11 +322,9 @@ mod tests {
 
         // adv_key should be raw 32-byte binary (not base64)
         let adv_key: Vec<u8> = conn
-            .query_row(
-                "SELECT adv_key FROM whatsmeow_device LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
+            .query_row("SELECT adv_key FROM whatsmeow_device LIMIT 1", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         assert_eq!(adv_key.len(), 32);
         assert_eq!(&adv_key[..], &[0x17; 32]);
@@ -546,9 +538,7 @@ mod tests {
 
         // Import into canonical DB
         let canonical_db = Database::new(temp_dir.path().join("canonical.db")).unwrap();
-        canonical_db
-            .import_canonical_session(&original)
-            .unwrap();
+        canonical_db.import_canonical_session(&original).unwrap();
         let from_canonical = canonical_db
             .export_canonical_session(&original.device.jid)
             .unwrap();
@@ -617,9 +607,7 @@ mod tests {
                     baileys_session.sender_keys.extend(p);
                 }
             } else if filename.starts_with("app-state-sync-key-") {
-                if let Ok(p) =
-                    baileys::parse_baileys_app_state_sync_key_file(&filename, &content)
-                {
+                if let Ok(p) = baileys::parse_baileys_app_state_sync_key_file(&filename, &content) {
                     baileys_session.app_state_keys.extend(p);
                 }
             }
@@ -636,13 +624,11 @@ mod tests {
 
         // Private keys must survive (whatsmeow uses private key, Baileys has both)
         assert_eq!(
-            baileys_session.device.noise_key_private,
-            wm_session.device.noise_key_private,
+            baileys_session.device.noise_key_private, wm_session.device.noise_key_private,
             "noise_key_private lost in Baileys->whatsmeow"
         );
         assert_eq!(
-            baileys_session.device.identity_key_private,
-            wm_session.device.identity_key_private,
+            baileys_session.device.identity_key_private, wm_session.device.identity_key_private,
             "identity_key_private lost in Baileys->whatsmeow"
         );
         assert_eq!(
@@ -651,8 +637,7 @@ mod tests {
             "signed_pre_key_signature lost in Baileys->whatsmeow"
         );
         assert_eq!(
-            baileys_session.device.registration_id,
-            wm_session.device.registration_id,
+            baileys_session.device.registration_id, wm_session.device.registration_id,
             "registration_id lost in Baileys->whatsmeow"
         );
 
@@ -699,18 +684,15 @@ mod tests {
 
         // Private keys must survive the full chain
         assert_eq!(
-            original.device.noise_key_private,
-            wr_session.device.noise_key_private,
+            original.device.noise_key_private, wr_session.device.noise_key_private,
             "noise_key_private lost in whatsmeow->whatsapp-rust"
         );
         assert_eq!(
-            original.device.identity_key_private,
-            wr_session.device.identity_key_private,
+            original.device.identity_key_private, wr_session.device.identity_key_private,
             "identity_key_private lost in whatsmeow->whatsapp-rust"
         );
         assert_eq!(
-            original.device.registration_id,
-            wr_session.device.registration_id,
+            original.device.registration_id, wr_session.device.registration_id,
             "registration_id lost in whatsmeow->whatsapp-rust"
         );
 
@@ -791,7 +773,10 @@ mod tests {
 
     // ---- Real whatsmeow database integration tests ----
 
-    const REAL_WM_DB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/whatsmeow/examplestore.db");
+    const REAL_WM_DB: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/testdata/whatsmeow/examplestore.db"
+    );
 
     #[test]
     fn test_real_whatsmeow_import() {
@@ -828,10 +813,22 @@ mod tests {
         whatsmeow::export_to_whatsmeow(&original, rt_path.as_path()).unwrap();
         let reimported = whatsmeow::import_whatsmeow_db(&rt_path).unwrap();
 
-        assert_eq!(original.device.noise_key_private, reimported.device.noise_key_private);
-        assert_eq!(original.device.identity_key_private, reimported.device.identity_key_private);
-        assert_eq!(original.device.signed_pre_key_signature, reimported.device.signed_pre_key_signature);
-        assert_eq!(original.device.registration_id, reimported.device.registration_id);
+        assert_eq!(
+            original.device.noise_key_private,
+            reimported.device.noise_key_private
+        );
+        assert_eq!(
+            original.device.identity_key_private,
+            reimported.device.identity_key_private
+        );
+        assert_eq!(
+            original.device.signed_pre_key_signature,
+            reimported.device.signed_pre_key_signature
+        );
+        assert_eq!(
+            original.device.registration_id,
+            reimported.device.registration_id
+        );
         assert_eq!(original.pre_keys.len(), reimported.pre_keys.len());
         assert_eq!(original.sessions.len(), reimported.sessions.len());
         assert_eq!(original.identity_keys.len(), reimported.identity_keys.len());
@@ -849,8 +846,17 @@ mod tests {
         let wr_session = whatsapp_rust::import_whatsapp_rust_db(&wr_path).unwrap();
 
         // Keys must survive cross-library migration
-        assert_eq!(wm_session.device.noise_key_private, wr_session.device.noise_key_private);
-        assert_eq!(wm_session.device.registration_id, wr_session.device.registration_id);
-        assert_eq!(wm_session.device.signed_pre_key_signature, wr_session.device.signed_pre_key_signature);
+        assert_eq!(
+            wm_session.device.noise_key_private,
+            wr_session.device.noise_key_private
+        );
+        assert_eq!(
+            wm_session.device.registration_id,
+            wr_session.device.registration_id
+        );
+        assert_eq!(
+            wm_session.device.signed_pre_key_signature,
+            wr_session.device.signed_pre_key_signature
+        );
     }
 }

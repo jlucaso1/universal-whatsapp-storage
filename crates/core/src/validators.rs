@@ -298,7 +298,9 @@ impl CryptoValidator {
     /// Uses X25519 base point multiplication (private_key * G).
     /// Returns 32 bytes of the public key (without Signal 0x05 prefix).
     pub fn derive_public_key(private_key: &[u8]) -> Option<Vec<u8>> {
-        if private_key.len() != 32 { return None; }
+        if private_key.len() != 32 {
+            return None;
+        }
         let mut clamped = [0u8; 32];
         clamped.copy_from_slice(private_key);
         // Apply X25519 clamping (same as libsignal)

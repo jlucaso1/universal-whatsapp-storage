@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use crate::parsers::sigilo;
     use crate::database::Database;
+    use crate::parsers::sigilo;
     use tempfile::TempDir;
 
     const TESTDATA_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/sigilo");
@@ -19,44 +19,72 @@ mod tests {
         // Noise keys from WANoiseInfo (plain base64 strings)
         assert_eq!(device.noise_key_public.len(), 32);
         assert_eq!(device.noise_key_private.len(), 32);
-        assert!(device.noise_key_public.iter().all(|&b| b == 0x10),
-            "Expected noise_pub=0x10, got first byte=0x{:02x}", device.noise_key_public[0]);
-        assert!(device.noise_key_private.iter().all(|&b| b == 0x11),
-            "Expected noise_priv=0x11, got first byte=0x{:02x}", device.noise_key_private[0]);
+        assert!(
+            device.noise_key_public.iter().all(|&b| b == 0x10),
+            "Expected noise_pub=0x10, got first byte=0x{:02x}",
+            device.noise_key_public[0]
+        );
+        assert!(
+            device.noise_key_private.iter().all(|&b| b == 0x11),
+            "Expected noise_priv=0x11, got first byte=0x{:02x}",
+            device.noise_key_private[0]
+        );
 
         // Identity key from signal_static_pubkey (plain base64, non-encrypted)
         assert_eq!(device.identity_key_public.len(), 32);
-        assert!(device.identity_key_public.iter().all(|&b| b == 0x12),
-            "Expected identity_pub=0x12, got first byte=0x{:02x}", device.identity_key_public[0]);
+        assert!(
+            device.identity_key_public.iter().all(|&b| b == 0x12),
+            "Expected identity_pub=0x12, got first byte=0x{:02x}",
+            device.identity_key_public[0]
+        );
 
         // Identity private from signal_static_privkey (plain base64, non-encrypted)
-        assert!(device.identity_key_private.is_some(),
-            "identity_key_private should be extracted from signal_static_privkey");
+        assert!(
+            device.identity_key_private.is_some(),
+            "identity_key_private should be extracted from signal_static_privkey"
+        );
         let id_priv = device.identity_key_private.as_ref().unwrap();
         assert_eq!(id_priv.len(), 32);
-        assert!(id_priv.iter().all(|&b| b == 0x13),
-            "Expected identity_priv=0x13, got first byte=0x{:02x}", id_priv[0]);
+        assert!(
+            id_priv.iter().all(|&b| b == 0x13),
+            "Expected identity_priv=0x13, got first byte=0x{:02x}",
+            id_priv[0]
+        );
 
         // Signed pre-key from signed-prekey-store (_b format)
         assert_eq!(device.signed_pre_key.len(), 32);
-        assert!(device.signed_pre_key.iter().all(|&b| b == 0x14),
-            "Expected signed_pre_key=0x14, got first byte=0x{:02x}", device.signed_pre_key[0]);
+        assert!(
+            device.signed_pre_key.iter().all(|&b| b == 0x14),
+            "Expected signed_pre_key=0x14, got first byte=0x{:02x}",
+            device.signed_pre_key[0]
+        );
         assert_eq!(device.signed_pre_key_id, 7);
 
         // Signed pre-key private
-        assert!(device.signed_pre_key_private.is_some(),
-            "signed_pre_key_private should be extracted");
+        assert!(
+            device.signed_pre_key_private.is_some(),
+            "signed_pre_key_private should be extracted"
+        );
         let spk_priv = device.signed_pre_key_private.as_ref().unwrap();
-        assert!(spk_priv.iter().all(|&b| b == 0x15),
-            "Expected signed_pre_key_priv=0x15, got first byte=0x{:02x}", spk_priv[0]);
+        assert!(
+            spk_priv.iter().all(|&b| b == 0x15),
+            "Expected signed_pre_key_priv=0x15, got first byte=0x{:02x}",
+            spk_priv[0]
+        );
 
         // Signature
         assert_eq!(device.signed_pre_key_signature.len(), 64);
-        assert!(device.signed_pre_key_signature.iter().all(|&b| b == 0x16),
-            "Expected signature=0x16, got first byte=0x{:02x}", device.signed_pre_key_signature[0]);
+        assert!(
+            device.signed_pre_key_signature.iter().all(|&b| b == 0x16),
+            "Expected signature=0x16, got first byte=0x{:02x}",
+            device.signed_pre_key_signature[0]
+        );
 
         // JID derived from localstorage phone number
-        assert!(device.jid.contains("5511999990000"), "JID should contain phone from localstorage");
+        assert!(
+            device.jid.contains("5511999990000"),
+            "JID should contain phone from localstorage"
+        );
     }
 
     #[test]
@@ -82,8 +110,12 @@ mod tests {
         let session = sigilo::import_sigilo_session(TESTDATA_DIR).unwrap();
 
         assert_eq!(session.sender_keys.len(), 1, "Should parse 1 sender key");
-        assert!(session.sender_keys[0].group_jid.contains("120363000000@g.us")
-            || !session.sender_keys[0].sender_key_data.is_empty());
+        assert!(
+            session.sender_keys[0]
+                .group_jid
+                .contains("120363000000@g.us")
+                || !session.sender_keys[0].sender_key_data.is_empty()
+        );
     }
 
     // ---- Export + Re-Import Roundtrip ----
@@ -107,18 +139,30 @@ mod tests {
         let reimported = sigilo::import_sigilo_session(export_path).unwrap();
 
         // Critical fields must survive roundtrip
-        assert_eq!(original.device.registration_id, reimported.device.registration_id,
-            "Registration ID must survive roundtrip");
-        assert_eq!(original.device.noise_key_public, reimported.device.noise_key_public,
-            "Noise key public must survive roundtrip");
-        assert_eq!(original.device.noise_key_private, reimported.device.noise_key_private,
-            "Noise key private must survive roundtrip");
-        assert_eq!(original.device.identity_key_public, reimported.device.identity_key_public,
-            "Identity key public must survive roundtrip");
-        assert_eq!(original.device.signed_pre_key, reimported.device.signed_pre_key,
-            "Signed pre-key must survive roundtrip");
-        assert_eq!(original.device.signed_pre_key_signature, reimported.device.signed_pre_key_signature,
-            "Signature must survive roundtrip");
+        assert_eq!(
+            original.device.registration_id, reimported.device.registration_id,
+            "Registration ID must survive roundtrip"
+        );
+        assert_eq!(
+            original.device.noise_key_public, reimported.device.noise_key_public,
+            "Noise key public must survive roundtrip"
+        );
+        assert_eq!(
+            original.device.noise_key_private, reimported.device.noise_key_private,
+            "Noise key private must survive roundtrip"
+        );
+        assert_eq!(
+            original.device.identity_key_public, reimported.device.identity_key_public,
+            "Identity key public must survive roundtrip"
+        );
+        assert_eq!(
+            original.device.signed_pre_key, reimported.device.signed_pre_key,
+            "Signed pre-key must survive roundtrip"
+        );
+        assert_eq!(
+            original.device.signed_pre_key_signature, reimported.device.signed_pre_key_signature,
+            "Signature must survive roundtrip"
+        );
     }
 
     // ---- Database Roundtrip ----
@@ -135,13 +179,34 @@ mod tests {
 
         let exported = db.export_canonical_session(&original.device.jid).unwrap();
 
-        assert_eq!(original.device.registration_id, exported.device.registration_id);
-        assert_eq!(original.device.noise_key_public, exported.device.noise_key_public);
-        assert_eq!(original.device.noise_key_private, exported.device.noise_key_private);
-        assert_eq!(original.device.identity_key_public, exported.device.identity_key_public);
-        assert_eq!(original.device.identity_key_private, exported.device.identity_key_private);
-        assert_eq!(original.device.signed_pre_key, exported.device.signed_pre_key);
-        assert_eq!(original.device.signed_pre_key_private, exported.device.signed_pre_key_private);
+        assert_eq!(
+            original.device.registration_id,
+            exported.device.registration_id
+        );
+        assert_eq!(
+            original.device.noise_key_public,
+            exported.device.noise_key_public
+        );
+        assert_eq!(
+            original.device.noise_key_private,
+            exported.device.noise_key_private
+        );
+        assert_eq!(
+            original.device.identity_key_public,
+            exported.device.identity_key_public
+        );
+        assert_eq!(
+            original.device.identity_key_private,
+            exported.device.identity_key_private
+        );
+        assert_eq!(
+            original.device.signed_pre_key,
+            exported.device.signed_pre_key
+        );
+        assert_eq!(
+            original.device.signed_pre_key_private,
+            exported.device.signed_pre_key_private
+        );
 
         // Verify sub-collections survived
         assert_eq!(original.pre_keys.len(), exported.pre_keys.len());
@@ -166,20 +231,35 @@ mod tests {
         let stores = parsed.get("stores").unwrap();
 
         // Verify identity-store is present and non-empty (if we had identity keys)
-        assert!(stores.get("identity-store").is_some(), "identity-store should be exported");
+        assert!(
+            stores.get("identity-store").is_some(),
+            "identity-store should be exported"
+        );
 
         // Verify senderkey-store is present
-        assert!(stores.get("senderkey-store").is_some(), "senderkey-store should be exported");
+        assert!(
+            stores.get("senderkey-store").is_some(),
+            "senderkey-store should be exported"
+        );
 
         // Verify sync-keys is present
-        assert!(stores.get("sync-keys").is_some(), "sync-keys (app_state_keys) should be exported");
+        assert!(
+            stores.get("sync-keys").is_some(),
+            "sync-keys (app_state_keys) should be exported"
+        );
 
         // Re-import and verify collections survive
         let reimported = sigilo::import_sigilo_session(export_path).unwrap();
-        assert_eq!(original.pre_keys.len(), reimported.pre_keys.len(),
-            "Pre-keys must survive roundtrip");
-        assert_eq!(original.sessions.len(), reimported.sessions.len(),
-            "Sessions must survive roundtrip");
+        assert_eq!(
+            original.pre_keys.len(),
+            reimported.pre_keys.len(),
+            "Pre-keys must survive roundtrip"
+        );
+        assert_eq!(
+            original.sessions.len(),
+            reimported.sessions.len(),
+            "Sessions must survive roundtrip"
+        );
     }
 
     // ---- Cross-Format Migration ----
@@ -201,14 +281,22 @@ mod tests {
         let baileys_session = baileys::parse_baileys_credentials(&creds_json).unwrap();
 
         // Key material must be preserved across formats
-        assert_eq!(sigilo_session.device.noise_key_public, baileys_session.device.noise_key_public,
-            "Noise key public must survive sigilo→baileys migration");
-        assert_eq!(sigilo_session.device.noise_key_private, baileys_session.device.noise_key_private,
-            "Noise key private must survive sigilo→baileys migration");
-        assert_eq!(sigilo_session.device.identity_key_public, baileys_session.device.identity_key_public,
-            "Identity key public must survive sigilo→baileys migration");
-        assert_eq!(sigilo_session.device.registration_id, baileys_session.device.registration_id,
-            "Registration ID must survive sigilo→baileys migration");
+        assert_eq!(
+            sigilo_session.device.noise_key_public, baileys_session.device.noise_key_public,
+            "Noise key public must survive sigilo→baileys migration"
+        );
+        assert_eq!(
+            sigilo_session.device.noise_key_private, baileys_session.device.noise_key_private,
+            "Noise key private must survive sigilo→baileys migration"
+        );
+        assert_eq!(
+            sigilo_session.device.identity_key_public, baileys_session.device.identity_key_public,
+            "Identity key public must survive sigilo→baileys migration"
+        );
+        assert_eq!(
+            sigilo_session.device.registration_id, baileys_session.device.registration_id,
+            "Registration ID must survive sigilo→baileys migration"
+        );
     }
 
     // ---- Error Cases ----
@@ -220,7 +308,10 @@ mod tests {
         std::fs::write(temp_dir.path().join("hkdf-keys.json"), r#"["", ""]"#).unwrap();
 
         let result = sigilo::import_sigilo_session(temp_dir.path());
-        assert!(result.is_err(), "Should fail when signal-storage.json is missing");
+        assert!(
+            result.is_err(),
+            "Should fail when signal-storage.json is missing"
+        );
     }
 
     #[test]
@@ -229,10 +320,14 @@ mod tests {
         std::fs::write(
             temp_dir.path().join("signal-storage.json"),
             r#"{"stores": {}}"#,
-        ).unwrap();
+        )
+        .unwrap();
 
         let result = sigilo::import_sigilo_session(temp_dir.path());
-        assert!(result.is_err(), "Should fail when hkdf-keys.json is missing");
+        assert!(
+            result.is_err(),
+            "Should fail when hkdf-keys.json is missing"
+        );
     }
 
     // ---- Real sigilo session integration tests ----
@@ -252,20 +347,38 @@ mod tests {
         assert_eq!(session.device.signed_pre_key_signature.len(), 64);
 
         // Real data counts
-        assert!(session.identity_keys.len() >= 20,
-            "Expected 20+ identity keys, got {}", session.identity_keys.len());
-        assert!(session.pre_keys.len() >= 100,
-            "Expected 100+ pre-keys, got {}", session.pre_keys.len());
-        assert!(session.sessions.len() >= 10,
-            "Expected 10+ sessions, got {}", session.sessions.len());
-        assert!(session.sender_keys.len() >= 5,
-            "Expected 5+ sender keys, got {}", session.sender_keys.len());
+        assert!(
+            session.identity_keys.len() >= 20,
+            "Expected 20+ identity keys, got {}",
+            session.identity_keys.len()
+        );
+        assert!(
+            session.pre_keys.len() >= 100,
+            "Expected 100+ pre-keys, got {}",
+            session.pre_keys.len()
+        );
+        assert!(
+            session.sessions.len() >= 10,
+            "Expected 10+ sessions, got {}",
+            session.sessions.len()
+        );
+        assert!(
+            session.sender_keys.len() >= 5,
+            "Expected 5+ sender keys, got {}",
+            session.sender_keys.len()
+        );
 
         // Contacts and LID mappings from model-storage.json
-        assert!(session.contacts.len() >= 50,
-            "Expected 50+ contacts, got {}", session.contacts.len());
-        assert!(session.lid_mappings.len() >= 20,
-            "Expected 20+ LID mappings, got {}", session.lid_mappings.len());
+        assert!(
+            session.contacts.len() >= 50,
+            "Expected 50+ contacts, got {}",
+            session.contacts.len()
+        );
+        assert!(
+            session.lid_mappings.len() >= 20,
+            "Expected 20+ LID mappings, got {}",
+            session.lid_mappings.len()
+        );
     }
 
     #[test]
@@ -296,7 +409,10 @@ mod tests {
         db.import_canonical_session(&original).unwrap();
         let exported = db.export_canonical_session(&original.device.jid).unwrap();
 
-        assert_eq!(original.device.noise_key_public, exported.device.noise_key_public);
+        assert_eq!(
+            original.device.noise_key_public,
+            exported.device.noise_key_public
+        );
         assert_eq!(original.pre_keys.len(), exported.pre_keys.len());
         assert_eq!(original.sessions.len(), exported.sessions.len());
         assert_eq!(original.identity_keys.len(), exported.identity_keys.len());

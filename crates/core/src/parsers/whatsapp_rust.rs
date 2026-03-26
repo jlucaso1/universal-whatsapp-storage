@@ -2,8 +2,8 @@ use rusqlite::Connection;
 use std::path::Path;
 use tracing::info;
 
-use crate::model::*;
 use super::sql_helpers::{load_collection, write_collection};
+use crate::model::*;
 use crate::validators::CryptoValidator;
 use crate::{Result, StorageError};
 
@@ -157,7 +157,7 @@ fn create_schema(conn: &Connection) -> Result<()> {
             device_id INTEGER NOT NULL DEFAULT 1,
             updated_at BIGINT NOT NULL DEFAULT (strftime('%s', 'now')),
             PRIMARY KEY (jid, device_id)
-        );"
+        );",
     )?;
     Ok(())
 }
@@ -173,7 +173,8 @@ fn find_device_id(conn: &Connection) -> Result<i32> {
 fn split_keypair(blob: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
     if blob.len() != 64 {
         return Err(StorageError::Parse(format!(
-            "Invalid KeyPair BLOB length: {} (expected 64)", blob.len()
+            "Invalid KeyPair BLOB length: {} (expected 64)",
+            blob.len()
         )));
     }
     Ok((blob[0..32].to_vec(), blob[32..64].to_vec()))
@@ -182,8 +183,16 @@ fn split_keypair(blob: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
 /// Serialize (private[32], public[32]) into a 64-byte BLOB.
 fn merge_keypair(private: &[u8], public: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(64);
-    out.extend_from_slice(if private.len() == 32 { private } else { &[0u8; 32] });
-    out.extend_from_slice(if public.len() == 32 { public } else { &[0u8; 32] });
+    out.extend_from_slice(if private.len() == 32 {
+        private
+    } else {
+        &[0u8; 32]
+    });
+    out.extend_from_slice(if public.len() == 32 {
+        public
+    } else {
+        &[0u8; 32]
+    });
     out
 }
 
@@ -193,7 +202,7 @@ fn load_device(conn: &Connection, device_id: i32) -> Result<Device> {
                 signed_pre_key, signed_pre_key_id, signed_pre_key_signature,
                 adv_secret_key, account, push_name,
                 edge_routing_info, props_hash, next_pre_key_id
-         FROM device WHERE id = ?1"
+         FROM device WHERE id = ?1",
     )?;
 
     stmt.query_row([device_id], |row| {
@@ -214,133 +223,176 @@ fn load_device(conn: &Connection, device_id: i32) -> Result<Device> {
         let next_pre_key_id: i32 = row.get("next_pre_key_id")?;
 
         Ok((
-            lid_str, pn_str, registration_id, noise_key_blob, identity_key_blob,
-            signed_pre_key_blob, signed_pre_key_id, signed_pre_key_signature,
-            adv_secret_key_blob, account_bytes, push_name,
-            edge_routing_info, props_hash, next_pre_key_id,
-        ))
-    })
-    .map_err(StorageError::Database)
-    .and_then(|(
-        lid_str, pn_str, registration_id, noise_key_blob, identity_key_blob,
-        signed_pre_key_blob, signed_pre_key_id, signed_pre_key_signature,
-        adv_secret_key_blob, account_bytes, push_name,
-        edge_routing_info, props_hash, next_pre_key_id,
-    )| {
-        let (noise_priv, noise_pub) = split_keypair(&noise_key_blob)?;
-        let (identity_priv, identity_pub) = split_keypair(&identity_key_blob)?;
-        let (spk_priv, spk_pub) = split_keypair(&signed_pre_key_blob)?;
-
-        // Build JID: prefer pn (phone number JID), fallback to lid
-        let jid = if !pn_str.is_empty() {
-            pn_str.clone()
-        } else if !lid_str.is_empty() {
-            lid_str.clone()
-        } else {
-            format!("{}@s.whatsapp.net", registration_id)
-        };
-
-        let lid = if !lid_str.is_empty() { Some(lid_str) } else { None };
-        let phone_number = if !pn_str.is_empty() {
-            // pn is stored as a full JID like "5511999@s.whatsapp.net"
-            // Extract just the user part for phone_number field
-            Some(pn_str.split('@').next().unwrap_or(&pn_str).to_string())
-        } else {
-            None
-        };
-
-        // adv_secret_key is stored as raw 32 bytes, encode as base64 for canonical model
-        let adv_secret_key = if adv_secret_key_blob.len() == 32 {
-            use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-            Some(BASE64.encode(&adv_secret_key_blob))
-        } else {
-            None
-        };
-
-        // Parse AdvSignedDeviceIdentity protobuf fields from account blob
-        // Proto fields: 1=details, 2=accountSignatureKey, 3=accountSignature, 4=deviceSignature
-        let (account_details, adv_account_sig_key, adv_account_sig, adv_device_sig) =
-            match &account_bytes {
-                Some(blob) => parse_adv_identity_proto(blob),
-                None => (None, None, None, None),
-            };
-
-        let now = crate::parsers::now();
-
-        Ok(Device {
-            id: None,
-            jid,
-            lid,
-            phone_number,
-            registration_id: registration_id as u32,
-            noise_key_public: noise_pub,
-            noise_key_private: noise_priv,
-            identity_key_public: identity_pub,
-            identity_key_private: Some(identity_priv),
-            signed_pre_key: spk_pub,
-            signed_pre_key_id: signed_pre_key_id as u32,
+            lid_str,
+            pn_str,
+            registration_id,
+            noise_key_blob,
+            identity_key_blob,
+            signed_pre_key_blob,
+            signed_pre_key_id,
             signed_pre_key_signature,
-            signed_pre_key_private: Some(spk_priv),
-            pre_key_id_offset: 0,
-            next_pre_key_id: next_pre_key_id as u32,
-            adv_secret_key,
-            adv_account_sig_key,
-            adv_account_sig,
-            adv_device_sig,
-            account_bytes: account_details.or(account_bytes),
-            platform: "rust".to_string(),
-            business_name: String::new(),
+            adv_secret_key_blob,
+            account_bytes,
             push_name,
             edge_routing_info,
             props_hash,
-            created_at: now,
-            updated_at: now,
-        })
+            next_pre_key_id,
+        ))
     })
+    .map_err(StorageError::Database)
+    .and_then(
+        |(
+            lid_str,
+            pn_str,
+            registration_id,
+            noise_key_blob,
+            identity_key_blob,
+            signed_pre_key_blob,
+            signed_pre_key_id,
+            signed_pre_key_signature,
+            adv_secret_key_blob,
+            account_bytes,
+            push_name,
+            edge_routing_info,
+            props_hash,
+            next_pre_key_id,
+        )| {
+            let (noise_priv, noise_pub) = split_keypair(&noise_key_blob)?;
+            let (identity_priv, identity_pub) = split_keypair(&identity_key_blob)?;
+            let (spk_priv, spk_pub) = split_keypair(&signed_pre_key_blob)?;
+
+            // Build JID: prefer pn (phone number JID), fallback to lid
+            let jid = if !pn_str.is_empty() {
+                pn_str.clone()
+            } else if !lid_str.is_empty() {
+                lid_str.clone()
+            } else {
+                format!("{}@s.whatsapp.net", registration_id)
+            };
+
+            let lid = if !lid_str.is_empty() {
+                Some(lid_str)
+            } else {
+                None
+            };
+            let phone_number = if !pn_str.is_empty() {
+                // pn is stored as a full JID like "5511999@s.whatsapp.net"
+                // Extract just the user part for phone_number field
+                Some(pn_str.split('@').next().unwrap_or(&pn_str).to_string())
+            } else {
+                None
+            };
+
+            // adv_secret_key is stored as raw 32 bytes, encode as base64 for canonical model
+            let adv_secret_key = if adv_secret_key_blob.len() == 32 {
+                use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+                Some(BASE64.encode(&adv_secret_key_blob))
+            } else {
+                None
+            };
+
+            // Parse AdvSignedDeviceIdentity protobuf fields from account blob
+            // Proto fields: 1=details, 2=accountSignatureKey, 3=accountSignature, 4=deviceSignature
+            let (account_details, adv_account_sig_key, adv_account_sig, adv_device_sig) =
+                match &account_bytes {
+                    Some(blob) => parse_adv_identity_proto(blob),
+                    None => (None, None, None, None),
+                };
+
+            let now = crate::parsers::now();
+
+            Ok(Device {
+                id: None,
+                jid,
+                lid,
+                phone_number,
+                registration_id: registration_id as u32,
+                noise_key_public: noise_pub,
+                noise_key_private: noise_priv,
+                identity_key_public: identity_pub,
+                identity_key_private: Some(identity_priv),
+                signed_pre_key: spk_pub,
+                signed_pre_key_id: signed_pre_key_id as u32,
+                signed_pre_key_signature,
+                signed_pre_key_private: Some(spk_priv),
+                pre_key_id_offset: 0,
+                next_pre_key_id: next_pre_key_id as u32,
+                adv_secret_key,
+                adv_account_sig_key,
+                adv_account_sig,
+                adv_device_sig,
+                account_bytes: account_details.or(account_bytes),
+                platform: "rust".to_string(),
+                business_name: String::new(),
+                push_name,
+                edge_routing_info,
+                props_hash,
+                created_at: now,
+                updated_at: now,
+            })
+        },
+    )
 }
 
 fn load_identities(conn: &Connection, device_id: i32, now: i64) -> Vec<IdentityKey> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT address, key FROM identities WHERE device_id = ?1",
         device_id,
         |row| {
             let address: String = row.get(0)?;
             let key: Vec<u8> = row.get(1)?;
             let key = CryptoValidator::strip_signal_prefix(&key);
-            Ok(CryptoValidator::validate_identity_key(&key).ok().map(|key| {
-                IdentityKey { id: None, device_id: 0, their_jid: address, their_lid: None, identity_key: key, created_at: now }
-            }))
+            Ok(CryptoValidator::validate_identity_key(&key)
+                .ok()
+                .map(|key| IdentityKey {
+                    id: None,
+                    device_id: 0,
+                    their_jid: address,
+                    their_lid: None,
+                    identity_key: key,
+                    created_at: now,
+                }))
         },
         "identity_keys",
     )
 }
 
 fn load_prekeys(conn: &Connection, device_id: i32, now: i64) -> Vec<PreKey> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT id, key, uploaded FROM prekeys WHERE device_id = ?1",
         device_id,
-        |row| Ok(Some(PreKey {
-            id: None, device_id: 0,
-            key_id: row.get::<_, i32>(0)? as u32,
-            key_data: row.get(1)?,
-            uploaded: row.get(2)?,
-            created_at: now,
-        })),
+        |row| {
+            Ok(Some(PreKey {
+                id: None,
+                device_id: 0,
+                key_id: row.get::<_, i32>(0)? as u32,
+                key_data: row.get(1)?,
+                uploaded: row.get(2)?,
+                created_at: now,
+            }))
+        },
         "pre_keys",
     )
 }
 
 fn load_sessions(conn: &Connection, device_id: i32, now: i64) -> Vec<Session> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT address, record FROM sessions WHERE device_id = ?1",
         device_id,
         |row| {
             let address: String = row.get(0)?;
             let (their_jid, their_device_id) = parse_signal_address(&address);
             Ok(Some(Session {
-                id: None, device_id: 0, their_jid, their_device_id,
+                id: None,
+                device_id: 0,
+                their_jid,
+                their_device_id,
                 session_data: row.get(1)?,
-                created_at: now, updated_at: now,
+                created_at: now,
+                updated_at: now,
             }))
         },
         "sessions",
@@ -348,16 +400,21 @@ fn load_sessions(conn: &Connection, device_id: i32, now: i64) -> Vec<Session> {
 }
 
 fn load_sender_keys(conn: &Connection, device_id: i32, now: i64) -> Vec<SenderKey> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT address, record FROM sender_keys WHERE device_id = ?1",
         device_id,
         |row| {
             let address: String = row.get(0)?;
             let (group_jid, participant_jid) = split_sender_key_address(&address);
             Ok(Some(SenderKey {
-                id: None, device_id: 0, group_jid, participant_jid,
+                id: None,
+                device_id: 0,
+                group_jid,
+                participant_jid,
                 sender_key_data: row.get(1)?,
-                created_at: now, updated_at: now,
+                created_at: now,
+                updated_at: now,
             }))
         },
         "sender_keys",
@@ -365,28 +422,42 @@ fn load_sender_keys(conn: &Connection, device_id: i32, now: i64) -> Vec<SenderKe
 }
 
 fn load_app_state_keys(conn: &Connection, device_id: i32, now: i64) -> Vec<AppStateKey> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT key_id, key_data FROM app_state_keys WHERE device_id = ?1",
         device_id,
-        |row| Ok(Some(AppStateKey {
-            id: None, device_id: 0,
-            key_id: row.get(0)?, key_data: row.get(1)?,
-            timestamp: now, fingerprint: vec![], created_at: now,
-        })),
+        |row| {
+            Ok(Some(AppStateKey {
+                id: None,
+                device_id: 0,
+                key_id: row.get(0)?,
+                key_data: row.get(1)?,
+                timestamp: now,
+                fingerprint: vec![],
+                created_at: now,
+            }))
+        },
         "app_state_keys",
     )
 }
 
 fn load_app_state_versions(conn: &Connection, device_id: i32, now: i64) -> Vec<AppStateVersion> {
-    load_collection(conn,
+    load_collection(
+        conn,
         "SELECT name, state_data FROM app_state_versions WHERE device_id = ?1",
         device_id,
-        |row| Ok(Some(AppStateVersion {
-            id: None, device_id: 0,
-            name: row.get(0)?, version: 0, hash: vec![],
-            state_data: Some(row.get(1)?),
-            created_at: now, updated_at: now,
-        })),
+        |row| {
+            Ok(Some(AppStateVersion {
+                id: None,
+                device_id: 0,
+                name: row.get(0)?,
+                version: 0,
+                hash: vec![],
+                state_data: Some(row.get(1)?),
+                created_at: now,
+                updated_at: now,
+            }))
+        },
         "app_state_versions",
     )
 }
@@ -416,7 +487,12 @@ fn load_tc_tokens(conn: &Connection, device_id: i32) -> Vec<TcToken> {
     )
 }
 
-type AdvIdentityFields = (Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>);
+type AdvIdentityFields = (
+    Option<Vec<u8>>,
+    Option<Vec<u8>>,
+    Option<Vec<u8>>,
+    Option<Vec<u8>>,
+);
 
 /// Minimal protobuf parser for AdvSignedDeviceIdentity.
 /// Extracts field 1 (details), 2 (accountSignatureKey), 3 (accountSignature), 4 (deviceSignature).
@@ -446,7 +522,9 @@ fn parse_adv_identity_proto(data: &[u8]) -> AdvIdentityFields {
             };
             pos = new_pos;
             let len = len as usize;
-            if pos + len > data.len() { break; }
+            if pos + len > data.len() {
+                break;
+            }
             let value = data[pos..pos + len].to_vec();
             pos += len;
 
@@ -480,10 +558,18 @@ fn encode_adv_identity_proto(
     device_sig: Option<&[u8]>,
 ) -> Vec<u8> {
     let mut out = Vec::new();
-    if let Some(d) = details { write_proto_bytes(&mut out, 1, d); }
-    if let Some(k) = sig_key { write_proto_bytes(&mut out, 2, k); }
-    if let Some(s) = sig { write_proto_bytes(&mut out, 3, s); }
-    if let Some(d) = device_sig { write_proto_bytes(&mut out, 4, d); }
+    if let Some(d) = details {
+        write_proto_bytes(&mut out, 1, d);
+    }
+    if let Some(k) = sig_key {
+        write_proto_bytes(&mut out, 2, k);
+    }
+    if let Some(s) = sig {
+        write_proto_bytes(&mut out, 3, s);
+    }
+    if let Some(d) = device_sig {
+        write_proto_bytes(&mut out, 4, d);
+    }
     out
 }
 
@@ -498,13 +584,19 @@ fn read_varint(data: &[u8], start: usize) -> Option<(u64, usize)> {
     let mut shift = 0;
     let mut pos = start;
     loop {
-        if pos >= data.len() { return None; }
+        if pos >= data.len() {
+            return None;
+        }
         let byte = data[pos];
         pos += 1;
         result |= ((byte & 0x7F) as u64) << shift;
-        if byte & 0x80 == 0 { return Some((result, pos)); }
+        if byte & 0x80 == 0 {
+            return Some((result, pos));
+        }
         shift += 7;
-        if shift >= 64 { return None; }
+        if shift >= 64 {
+            return None;
+        }
     }
 }
 
@@ -535,9 +627,9 @@ fn parse_signal_address(address: &str) -> (String, u32) {
         let before_at = &address[..at_pos];
         if let Some(colon_pos) = before_at.rfind(':') {
             let user = &before_at[..colon_pos];
-            let device_str = &before_at[colon_pos+1..];
+            let device_str = &before_at[colon_pos + 1..];
             let server = &address[at_pos..]; // includes @
-            // Strip agent device suffix (.0, .1, etc.) from server for the JID
+                                             // Strip agent device suffix (.0, .1, etc.) from server for the JID
             let jid_server = server.split('.').next().unwrap_or(server);
             let device_id = device_str.parse().unwrap_or(0);
             return (format!("{}{}", user, jid_server), device_id);
@@ -555,7 +647,7 @@ fn format_signal_address(jid: &str, device_id: u32) -> String {
     // Reconstruct the Signal address format: "user:device@server.0"
     if let Some(at_pos) = jid.find('@') {
         let user = &jid[..at_pos];
-        let server = &jid[at_pos+1..];
+        let server = &jid[at_pos + 1..];
         if device_id > 0 {
             format!("{}:{}@{}.0", user, device_id, server)
         } else {
@@ -578,13 +670,13 @@ fn split_sender_key_address(address: &str) -> (String, String) {
             let split_at = idx + suffix.len() - 1; // position of the ':'
             return (
                 address[..split_at].to_string(),
-                address[split_at+1..].to_string(),
+                address[split_at + 1..].to_string(),
             );
         }
     }
     // Fallback: try :: separator (our export format)
     if let Some(idx) = address.find("::") {
-        return (address[..idx].to_string(), address[idx+2..].to_string());
+        return (address[..idx].to_string(), address[idx + 2..].to_string());
     }
     (address.to_string(), String::new())
 }
@@ -592,21 +684,23 @@ fn split_sender_key_address(address: &str) -> (String, String) {
 // ---- Export helpers ----
 
 fn write_device(conn: &Connection, device: &Device) -> Result<i32> {
-    let noise_key = merge_keypair(
-        &device.noise_key_private,
-        &device.noise_key_public,
-    );
+    let noise_key = merge_keypair(&device.noise_key_private, &device.noise_key_public);
     let identity_key = merge_keypair(
         device.identity_key_private.as_deref().unwrap_or(&[0u8; 32]),
         &device.identity_key_public,
     );
     let signed_pre_key = merge_keypair(
-        device.signed_pre_key_private.as_deref().unwrap_or(&[0u8; 32]),
+        device
+            .signed_pre_key_private
+            .as_deref()
+            .unwrap_or(&[0u8; 32]),
         &device.signed_pre_key,
     );
 
     // Decode adv_secret_key from base64 string to raw bytes
-    let adv_secret_key = device.adv_secret_key.as_ref()
+    let adv_secret_key = device
+        .adv_secret_key
+        .as_ref()
         .and_then(|s| {
             use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
             BASE64.decode(s).ok()
@@ -630,10 +724,16 @@ fn write_device(conn: &Connection, device: &Device) -> Result<i32> {
     };
 
     // pn: phone-number JID (prefer phone_number field, fallback to device.jid)
-    let pn = device.phone_number.as_ref()
+    let pn = device
+        .phone_number
+        .as_ref()
         .filter(|p| !p.is_empty())
         .map(|p| {
-            if p.contains('@') { p.clone() } else { format!("{}@s.whatsapp.net", p) }
+            if p.contains('@') {
+                p.clone()
+            } else {
+                format!("{}@s.whatsapp.net", p)
+            }
         })
         .unwrap_or_else(|| device.jid.clone());
     let lid = device.lid.as_deref().unwrap_or("");
@@ -644,11 +744,20 @@ fn write_device(conn: &Connection, device: &Device) -> Result<i32> {
             adv_secret_key, account, push_name, edge_routing_info, props_hash, next_pre_key_id)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         rusqlite::params![
-            lid, pn, device.registration_id,
-            noise_key, identity_key, signed_pre_key,
-            device.signed_pre_key_id, device.signed_pre_key_signature,
-            adv_secret_key, account_blob, device.push_name,
-            device.edge_routing_info, device.props_hash, device.next_pre_key_id,
+            lid,
+            pn,
+            device.registration_id,
+            noise_key,
+            identity_key,
+            signed_pre_key,
+            device.signed_pre_key_id,
+            device.signed_pre_key_signature,
+            adv_secret_key,
+            account_blob,
+            device.push_name,
+            device.edge_routing_info,
+            device.props_hash,
+            device.next_pre_key_id,
         ],
     )?;
 
@@ -656,43 +765,69 @@ fn write_device(conn: &Connection, device: &Device) -> Result<i32> {
 }
 
 fn write_identities(conn: &Connection, device_id: i32, keys: &[IdentityKey]) -> Result<()> {
-    write_collection(conn,
+    write_collection(
+        conn,
         "INSERT OR REPLACE INTO identities (address, key, device_id) VALUES (?1, ?2, ?3)",
-        keys, |stmt, k| stmt.execute(rusqlite::params![k.their_jid, k.identity_key, device_id]))
+        keys,
+        |stmt, k| stmt.execute(rusqlite::params![k.their_jid, k.identity_key, device_id]),
+    )
 }
 
 fn write_prekeys(conn: &Connection, device_id: i32, keys: &[PreKey]) -> Result<()> {
-    write_collection(conn,
+    write_collection(
+        conn,
         "INSERT OR REPLACE INTO prekeys (id, key, uploaded, device_id) VALUES (?1, ?2, ?3, ?4)",
-        keys, |stmt, k| stmt.execute(rusqlite::params![k.key_id, k.key_data, k.uploaded, device_id]))
+        keys,
+        |stmt, k| {
+            stmt.execute(rusqlite::params![
+                k.key_id, k.key_data, k.uploaded, device_id
+            ])
+        },
+    )
 }
 
 fn write_sessions(conn: &Connection, device_id: i32, sessions: &[Session]) -> Result<()> {
-    write_collection(conn,
+    write_collection(
+        conn,
         "INSERT OR REPLACE INTO sessions (address, record, device_id) VALUES (?1, ?2, ?3)",
-        sessions, |stmt, s| {
+        sessions,
+        |stmt, s| {
             let address = format_signal_address(&s.their_jid, s.their_device_id);
             stmt.execute(rusqlite::params![address, s.session_data, device_id])
-        })
+        },
+    )
 }
 
 fn write_sender_keys(conn: &Connection, device_id: i32, keys: &[SenderKey]) -> Result<()> {
-    write_collection(conn,
+    write_collection(
+        conn,
         "INSERT OR REPLACE INTO sender_keys (address, record, device_id) VALUES (?1, ?2, ?3)",
-        keys, |stmt, k| {
-            let address = if k.participant_jid.is_empty() { k.group_jid.clone() }
-                else { format!("{}:{}", k.group_jid, k.participant_jid) };
+        keys,
+        |stmt, k| {
+            let address = if k.participant_jid.is_empty() {
+                k.group_jid.clone()
+            } else {
+                format!("{}:{}", k.group_jid, k.participant_jid)
+            };
             stmt.execute(rusqlite::params![address, k.sender_key_data, device_id])
-        })
+        },
+    )
 }
 
 fn write_app_state_keys(conn: &Connection, device_id: i32, keys: &[AppStateKey]) -> Result<()> {
-    write_collection(conn,
+    write_collection(
+        conn,
         "INSERT OR REPLACE INTO app_state_keys (key_id, key_data, device_id) VALUES (?1, ?2, ?3)",
-        keys, |stmt, k| stmt.execute(rusqlite::params![k.key_id, k.key_data, device_id]))
+        keys,
+        |stmt, k| stmt.execute(rusqlite::params![k.key_id, k.key_data, device_id]),
+    )
 }
 
-fn write_app_state_versions(conn: &Connection, device_id: i32, versions: &[AppStateVersion]) -> Result<()> {
+fn write_app_state_versions(
+    conn: &Connection,
+    device_id: i32,
+    versions: &[AppStateVersion],
+) -> Result<()> {
     write_collection(conn,
         "INSERT OR REPLACE INTO app_state_versions (name, state_data, device_id) VALUES (?1, ?2, ?3)",
         versions, |stmt, v| {

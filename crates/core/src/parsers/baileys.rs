@@ -17,10 +17,14 @@ pub fn parse_baileys_credentials(creds_json: &str) -> Result<CanonicalSession> {
     let noise_key_public = decode_base64(&creds.noise_key.public.as_base64_string())?;
     let noise_key_private = decode_base64(&creds.noise_key.private.as_base64_string())?;
     let identity_key_public = decode_base64(&creds.signed_identity_key.public.as_base64_string())?;
-    let identity_key_private = decode_base64(&creds.signed_identity_key.private.as_base64_string())?;
-    let signed_pre_key_public = decode_base64(&creds.signed_pre_key.keyPair.public.as_base64_string())?;
-    let signed_pre_key_private = decode_base64(&creds.signed_pre_key.keyPair.private.as_base64_string())?;
-    let signed_pre_key_signature = decode_base64(&creds.signed_pre_key.signature.as_base64_string())?;
+    let identity_key_private =
+        decode_base64(&creds.signed_identity_key.private.as_base64_string())?;
+    let signed_pre_key_public =
+        decode_base64(&creds.signed_pre_key.keyPair.public.as_base64_string())?;
+    let signed_pre_key_private =
+        decode_base64(&creds.signed_pre_key.keyPair.private.as_base64_string())?;
+    let signed_pre_key_signature =
+        decode_base64(&creds.signed_pre_key.signature.as_base64_string())?;
 
     let noise_key_public = CryptoValidator::strip_signal_prefix(&noise_key_public);
     let identity_key_public = CryptoValidator::strip_signal_prefix(&identity_key_public);
@@ -32,7 +36,8 @@ pub fn parse_baileys_credentials(creds_json: &str) -> Result<CanonicalSession> {
         .map_err(StorageError::Validation)?;
     CryptoValidator::validate_identity_key(&identity_key_public)
         .map_err(StorageError::Validation)?;
-    CryptoValidator::validate_signed_pre_key(&signed_pre_key_public).map_err(StorageError::Validation)?;
+    CryptoValidator::validate_signed_pre_key(&signed_pre_key_public)
+        .map_err(StorageError::Validation)?;
     CryptoValidator::validate_signature(&signed_pre_key_signature)
         .map_err(StorageError::Validation)?;
 
@@ -57,7 +62,9 @@ pub fn parse_baileys_credentials(creds_json: &str) -> Result<CanonicalSession> {
     let lid = creds.me.as_ref().and_then(|m| m.lid.clone());
 
     // Extract phone number from JID (e.g., "5511999990000@s.whatsapp.net" -> "5511999990000")
-    let phone_number = jid.split('@').next()
+    let phone_number = jid
+        .split('@')
+        .next()
         .filter(|s| s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty())
         .map(|s| s.to_string());
 
@@ -78,30 +85,44 @@ pub fn parse_baileys_credentials(creds_json: &str) -> Result<CanonicalSession> {
         pre_key_id_offset: creds.firstUnuploadedPreKeyId,
         next_pre_key_id: creds.nextPreKeyId,
         adv_secret_key: creds.advSecretKey,
-        adv_account_sig_key: creds.account.as_ref()
+        adv_account_sig_key: creds
+            .account
+            .as_ref()
             .and_then(|a| a.accountSignatureKey.as_ref())
             .and_then(|s| decode_base64(s).ok())
             .filter(|v| !v.is_empty()),
-        adv_account_sig: creds.account.as_ref()
+        adv_account_sig: creds
+            .account
+            .as_ref()
             .and_then(|a| a.accountSignature.as_ref())
             .and_then(|s| decode_base64(s).ok())
             .filter(|v| !v.is_empty()),
-        adv_device_sig: creds.account.as_ref()
+        adv_device_sig: creds
+            .account
+            .as_ref()
             .and_then(|a| a.deviceSignature.as_ref())
             .and_then(|s| decode_base64(s).ok())
             .filter(|v| !v.is_empty()),
-        account_bytes: creds.account.as_ref()
+        account_bytes: creds
+            .account
+            .as_ref()
             .and_then(|a| a.details.as_ref())
             .and_then(|s| decode_base64(s).ok())
             .filter(|v| !v.is_empty()),
         platform: creds.platform.unwrap_or_else(|| "web".to_string()),
-        business_name: creds.me.as_ref()
+        business_name: creds
+            .me
+            .as_ref()
             .and_then(|m| m.verifiedName.clone())
             .unwrap_or_default(),
-        push_name: creds.me.as_ref()
+        push_name: creds
+            .me
+            .as_ref()
             .and_then(|m| m.notify.clone())
             .unwrap_or_default(),
-        edge_routing_info: creds.routingInfo.as_ref()
+        edge_routing_info: creds
+            .routingInfo
+            .as_ref()
             .and_then(|r| decode_base64(&r.as_base64_string()).ok()),
         props_hash: creds.lastPropHash,
         created_at: now,
@@ -469,15 +490,15 @@ pub fn parse_baileys_app_state_sync_key_file(
 }
 
 /// Parse a Baileys app state sync version file (app-state-sync-version-{name}.json)
-pub fn parse_baileys_app_state_version_file(
-    filename: &str,
-    data: &str,
-) -> Result<AppStateVersion> {
+pub fn parse_baileys_app_state_version_file(filename: &str, data: &str) -> Result<AppStateVersion> {
     let name = filename
         .strip_prefix("app-state-sync-version-")
         .and_then(|s| s.strip_suffix(".json"))
         .ok_or_else(|| {
-            StorageError::Parse(format!("Invalid app-state-sync-version filename: {}", filename))
+            StorageError::Parse(format!(
+                "Invalid app-state-sync-version filename: {}",
+                filename
+            ))
         })?;
 
     let parsed: serde_json::Value = serde_json::from_str(data).map_err(|e| {
@@ -519,17 +540,23 @@ pub fn parse_baileys_app_state_version_file(
 /// Parse a Baileys LID mapping file (lid-mapping.json).
 /// Format: { "lid": { "lid": "...", "pn": "...", "learningSource": "..." }, ... }
 pub fn parse_baileys_lid_mapping_file(data: &str) -> Result<Vec<LidMapping>> {
-    let map: std::collections::HashMap<String, serde_json::Value> =
-        serde_json::from_str(data).map_err(|e| {
-            StorageError::Parse(format!("Failed to parse lid-mapping.json: {}", e))
-        })?;
+    let map: std::collections::HashMap<String, serde_json::Value> = serde_json::from_str(data)
+        .map_err(|e| StorageError::Parse(format!("Failed to parse lid-mapping.json: {}", e)))?;
 
     let now = crate::parsers::now();
 
     let mut mappings = Vec::new();
     for (lid, entry) in map {
-        let phone_number = entry.get("pn").and_then(|v| v.as_str()).unwrap_or("").to_string();
-        let learning_source = entry.get("learningSource").and_then(|v| v.as_str()).unwrap_or("migration").to_string();
+        let phone_number = entry
+            .get("pn")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let learning_source = entry
+            .get("learningSource")
+            .and_then(|v| v.as_str())
+            .unwrap_or("migration")
+            .to_string();
         if !phone_number.is_empty() {
             mappings.push(LidMapping {
                 id: None,
@@ -569,7 +596,10 @@ pub fn parse_baileys_contacts_file(data: &str) -> Result<Vec<Contact>> {
         });
     }
 
-    debug!("Parsed {} contacts from Baileys contacts file", contacts.len());
+    debug!(
+        "Parsed {} contacts from Baileys contacts file",
+        contacts.len()
+    );
     Ok(contacts)
 }
 
@@ -584,10 +614,7 @@ pub fn export_to_baileys<P: AsRef<std::path::Path>>(
 
     let device = &session.device;
 
-    let identity_private_bytes = device
-        .identity_key_private
-        .as_deref()
-        .unwrap_or(&[0u8; 32]);
+    let identity_private_bytes = device.identity_key_private.as_deref().unwrap_or(&[0u8; 32]);
     let signed_pre_key_private_bytes = device
         .signed_pre_key_private
         .as_deref()
@@ -799,8 +826,7 @@ pub fn export_to_baileys<P: AsRef<std::path::Path>>(
 
     // Export app state sync keys
     for key in &session.app_state_keys {
-        let key_id_str = std::str::from_utf8(&key.key_id)
-            .unwrap_or("unknown");
+        let key_id_str = std::str::from_utf8(&key.key_id).unwrap_or("unknown");
         let filename = format!("app-state-sync-key-{}.json", key_id_str);
 
         let fingerprint_value: serde_json::Value = if key.fingerprint.is_empty() {
@@ -896,8 +922,14 @@ pub fn export_to_baileys<P: AsRef<std::path::Path>>(
     Ok(())
 }
 
-fn write_sidecar_json<T: serde::Serialize>(dir: &std::path::Path, name: &str, items: &[T]) -> Result<()> {
-    if items.is_empty() { return Ok(()); }
+fn write_sidecar_json<T: serde::Serialize>(
+    dir: &std::path::Path,
+    name: &str,
+    items: &[T],
+) -> Result<()> {
+    if items.is_empty() {
+        return Ok(());
+    }
     std::fs::write(
         dir.join(name),
         serde_json::to_string_pretty(items).map_err(StorageError::Serialization)?,

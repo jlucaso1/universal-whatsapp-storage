@@ -114,8 +114,8 @@ fn test_validate_protobuf_structure_empty() {
 fn test_validate_protobuf_structure_multiple_fields() {
     // field 1 varint 1, field 2 length-delimited "hi", field 3 fixed64
     let valid = vec![
-        0x08, 0x01,                         // field 1, varint, value 1
-        0x12, 0x02, 0x68, 0x69,             // field 2, len-delimited, "hi"
+        0x08, 0x01, // field 1, varint, value 1
+        0x12, 0x02, 0x68, 0x69, // field 2, len-delimited, "hi"
         0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // field 3, fixed64
     ];
     assert!(CryptoValidator::validate_protobuf_structure(&valid).is_ok());

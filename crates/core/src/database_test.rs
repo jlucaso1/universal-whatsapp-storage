@@ -1,6 +1,6 @@
-use tempfile::TempDir;
 use crate::database::Database;
 use crate::model::Device;
+use tempfile::TempDir;
 
 fn make_test_device(jid: &str, registration_id: u32) -> Device {
     Device {
@@ -69,8 +69,10 @@ fn test_list_devices() {
     let temp_dir = TempDir::new().unwrap();
     let db = Database::new(temp_dir.path().join("test.db")).unwrap();
 
-    db.insert_device(&make_test_device("test1@s.whatsapp.net", 1)).unwrap();
-    db.insert_device(&make_test_device("test2@s.whatsapp.net", 2)).unwrap();
+    db.insert_device(&make_test_device("test1@s.whatsapp.net", 1))
+        .unwrap();
+    db.insert_device(&make_test_device("test2@s.whatsapp.net", 2))
+        .unwrap();
 
     let devices = db.list_devices().unwrap();
     assert_eq!(devices.len(), 2);
@@ -81,7 +83,8 @@ fn test_delete_device() {
     let temp_dir = TempDir::new().unwrap();
     let db = Database::new(temp_dir.path().join("test.db")).unwrap();
 
-    db.insert_device(&make_test_device("delete@s.whatsapp.net", 1)).unwrap();
+    db.insert_device(&make_test_device("delete@s.whatsapp.net", 1))
+        .unwrap();
     db.delete_device("delete@s.whatsapp.net").unwrap();
 
     let retrieved = db.get_device("delete@s.whatsapp.net").unwrap();
