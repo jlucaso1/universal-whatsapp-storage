@@ -4,7 +4,12 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 
 use crate::interchange::*;
 use crate::model::*;
-use crate::parsers::now;
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+}
 use crate::{Result, StorageError};
 
 fn b64_encode(data: &[u8]) -> String {

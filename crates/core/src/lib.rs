@@ -1,21 +1,26 @@
-use std::path::Path;
 use thiserror::Error;
 
 pub mod adapters;
 pub mod compat;
-pub mod database;
 pub mod interchange;
 pub mod interchange_convert;
 pub mod model;
-pub mod parsers;
 pub mod validators;
 
+// SQLite-dependent modules (parsers, database) require the "sqlite" feature
+#[cfg(feature = "sqlite")]
+pub mod database;
+#[cfg(feature = "sqlite")]
+pub mod parsers;
+
+#[cfg(feature = "sqlite")]
 pub use database::Database;
 pub use model::*;
 pub use validators::{CryptoValidator, ValidationError};
 
 #[derive(Error, Debug)]
 pub enum StorageError {
+    #[cfg(feature = "sqlite")]
     #[error("Database error: {0}")]
     Database(#[from] rusqlite::Error),
 
@@ -40,11 +45,13 @@ pub enum StorageError {
 
 pub type Result<T> = std::result::Result<T, StorageError>;
 
-pub fn init_database<P: AsRef<Path>>(path: P) -> Result<Database> {
+#[cfg(feature = "sqlite")]
+pub fn init_database<P: AsRef<std::path::Path>>(path: P) -> Result<Database> {
     Database::new(path)
 }
 
 #[cfg(test)]
+#[cfg(feature = "sqlite")]
 mod database_test;
 #[cfg(test)]
 mod validators_test;
