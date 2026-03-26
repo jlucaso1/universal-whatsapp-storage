@@ -1,0 +1,21 @@
+{
+  "name": "@universal-whatsapp/extract-baileys",
+  "version": "0.1.0",
+  "description": "Extract WhatsApp sessions from any Baileys auth state for migration to Veloz or other services",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": ["whatsapp", "baileys", "migration", "session", "veloz"],
+  "license": "MIT",
+  "peerDependencies": {
+    "@whiskeysockets/baileys": ">=6.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@whiskeysockets/baileys": "^6.0.0"
+  }
+}
