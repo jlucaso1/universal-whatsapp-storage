@@ -1,11 +1,14 @@
 #[cfg(test)]
 mod tests {
-    use base64::Engine as _;
     use crate::interchange::*;
     use crate::interchange_convert::{from_export, to_export};
     use crate::parsers::whatsapp_rust;
+    use base64::Engine as _;
 
-    const REAL_DB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/whatsapp-rust/whatsapp.db");
+    const REAL_DB: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/testdata/whatsapp-rust/whatsapp.db"
+    );
 
     #[test]
     fn test_interchange_roundtrip_synthetic() {
@@ -19,11 +22,16 @@ mod tests {
                 noise_key_public: base64::engine::general_purpose::STANDARD.encode([0x10u8; 32]),
                 noise_key_private: base64::engine::general_purpose::STANDARD.encode([0x11u8; 32]),
                 identity_key_public: base64::engine::general_purpose::STANDARD.encode([0x12u8; 32]),
-                identity_key_private: Some(base64::engine::general_purpose::STANDARD.encode([0x13u8; 32])),
+                identity_key_private: Some(
+                    base64::engine::general_purpose::STANDARD.encode([0x13u8; 32]),
+                ),
                 signed_pre_key: base64::engine::general_purpose::STANDARD.encode([0x14u8; 32]),
                 signed_pre_key_id: 7,
-                signed_pre_key_signature: base64::engine::general_purpose::STANDARD.encode([0x15u8; 64]),
-                signed_pre_key_private: Some(base64::engine::general_purpose::STANDARD.encode([0x16u8; 32])),
+                signed_pre_key_signature: base64::engine::general_purpose::STANDARD
+                    .encode([0x15u8; 64]),
+                signed_pre_key_private: Some(
+                    base64::engine::general_purpose::STANDARD.encode([0x16u8; 32]),
+                ),
                 pre_key_id_offset: 10,
                 next_pre_key_id: 100,
                 adv_secret_key: None,
@@ -64,7 +72,10 @@ mod tests {
 
         let re_exported = to_export(&canonical);
         assert_eq!(re_exported.device.jid, export.device.jid);
-        assert_eq!(re_exported.device.noise_key_public, export.device.noise_key_public);
+        assert_eq!(
+            re_exported.device.noise_key_public,
+            export.device.noise_key_public
+        );
         assert_eq!(re_exported.pre_keys.len(), 1);
     }
 
@@ -84,7 +95,8 @@ mod tests {
                 identity_key_private: None,
                 signed_pre_key: base64::engine::general_purpose::STANDARD.encode([0u8; 32]),
                 signed_pre_key_id: 1,
-                signed_pre_key_signature: base64::engine::general_purpose::STANDARD.encode([0u8; 64]),
+                signed_pre_key_signature: base64::engine::general_purpose::STANDARD
+                    .encode([0u8; 64]),
                 signed_pre_key_private: None,
                 pre_key_id_offset: 0,
                 next_pre_key_id: 0,
@@ -136,7 +148,8 @@ mod tests {
                 identity_key_public: base64::engine::general_purpose::STANDARD.encode([0u8; 32]),
                 signed_pre_key: base64::engine::general_purpose::STANDARD.encode([0u8; 32]),
                 signed_pre_key_id: 1,
-                signed_pre_key_signature: base64::engine::general_purpose::STANDARD.encode([0u8; 64]),
+                signed_pre_key_signature: base64::engine::general_purpose::STANDARD
+                    .encode([0u8; 64]),
                 ..Default::default()
             },
             ..Default::default()
@@ -159,10 +172,22 @@ mod tests {
 
         // Convert back and verify key integrity
         let roundtrip = from_export(&export).unwrap();
-        assert_eq!(canonical.device.noise_key_public, roundtrip.device.noise_key_public);
-        assert_eq!(canonical.device.noise_key_private, roundtrip.device.noise_key_private);
-        assert_eq!(canonical.device.identity_key_public, roundtrip.device.identity_key_public);
-        assert_eq!(canonical.device.registration_id, roundtrip.device.registration_id);
+        assert_eq!(
+            canonical.device.noise_key_public,
+            roundtrip.device.noise_key_public
+        );
+        assert_eq!(
+            canonical.device.noise_key_private,
+            roundtrip.device.noise_key_private
+        );
+        assert_eq!(
+            canonical.device.identity_key_public,
+            roundtrip.device.identity_key_public
+        );
+        assert_eq!(
+            canonical.device.registration_id,
+            roundtrip.device.registration_id
+        );
         assert_eq!(canonical.pre_keys.len(), roundtrip.pre_keys.len());
         assert_eq!(canonical.sessions.len(), roundtrip.sessions.len());
         assert_eq!(canonical.sender_keys.len(), roundtrip.sender_keys.len());

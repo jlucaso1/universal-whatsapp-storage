@@ -54,6 +54,6 @@ pub fn init_database<P: AsRef<std::path::Path>>(path: P) -> Result<Database> {
 #[cfg(feature = "sqlite")]
 mod database_test;
 #[cfg(test)]
-mod validators_test;
-#[cfg(test)]
 mod interchange_test;
+#[cfg(test)]
+mod validators_test;

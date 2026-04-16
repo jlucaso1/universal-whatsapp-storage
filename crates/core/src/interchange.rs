@@ -104,7 +104,9 @@ pub struct SessionExport {
     pub paired_devices: Vec<PairedDeviceExport>,
 }
 
-fn default_schema_version() -> u32 { 1 }
+fn default_schema_version() -> u32 {
+    1
+}
 
 /// Core device credentials. All key fields are base64-encoded.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
