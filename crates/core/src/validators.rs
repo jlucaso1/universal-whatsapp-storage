@@ -298,17 +298,32 @@ impl CryptoValidator {
     /// Uses X25519 base point multiplication (private_key * G).
     /// Returns 32 bytes of the public key (without Signal 0x05 prefix).
     pub fn derive_public_key(private_key: &[u8]) -> Option<Vec<u8>> {
-        if private_key.len() != 32 {
-            return None;
-        }
-        let mut clamped = [0u8; 32];
-        clamped.copy_from_slice(private_key);
-        // Apply X25519 clamping (same as libsignal)
-        clamped[0] &= 248;
-        clamped[31] &= 127;
-        clamped[31] |= 64;
-        let scalar = curve25519_dalek::scalar::Scalar::from_bytes_mod_order(clamped);
-        let point = curve25519_dalek::constants::ED25519_BASEPOINT_TABLE * &scalar;
-        Some(point.to_montgomery().to_bytes().to_vec())
+        let key = wacore_libsignal::core::PrivateKey::deserialize(private_key).ok()?;
+        Some(key.public_key().ok()?.public_key_bytes().to_vec())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CryptoValidator;
+
+    #[test]
+    fn derives_the_rfc7748_section_6_1_public_key() {
+        let private_key = [
+            0x77, 0x07, 0x6d, 0x0a, 0x73, 0x18, 0xa5, 0x7d, 0x3c, 0x16, 0xc1, 0x72, 0x51, 0xb2,
+            0x66, 0x45, 0xdf, 0x4c, 0x2f, 0x87, 0xeb, 0xc0, 0x99, 0x2a, 0xb1, 0x77, 0xfb, 0xa5,
+            0x1d, 0xb9, 0x2c, 0x2a,
+        ];
+        let public_key = [
+            0x85, 0x20, 0xf0, 0x09, 0x89, 0x30, 0xa7, 0x54, 0x74, 0x8b, 0x7d, 0xdc, 0xb4, 0x3e,
+            0xf7, 0x5a, 0x0d, 0xbf, 0x3a, 0x0d, 0x26, 0x38, 0x1a, 0xf4, 0xeb, 0xa4, 0xa9, 0x8e,
+            0xaa, 0x9b, 0x4e, 0x6a,
+        ];
+
+        assert_eq!(
+            CryptoValidator::derive_public_key(&private_key).as_deref(),
+            Some(public_key.as_slice())
+        );
+        assert!(CryptoValidator::derive_public_key(&private_key[..31]).is_none());
     }
 }
